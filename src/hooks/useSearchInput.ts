@@ -63,15 +63,13 @@ const useSearchInput = (): SearchObject => {
    * in a new route. If we are, then we only replace the history.
    */
   useEffect(() => {
-    const normalizedValue = normalizeSearchQuery(debouncedValue);
-
-    if (normalizedValue !== '' && searchOpen) {
+    if (debouncedValue !== '' && searchOpen) {
       if (router.pathname.startsWith('/search')) {
         router.replace({
           pathname: router.pathname,
           query: {
             ...router.query,
-            query: normalizedValue,
+            query: debouncedValue,
           },
         });
       } else {
@@ -80,7 +78,7 @@ const useSearchInput = (): SearchObject => {
           .push({
             pathname: '/search',
             query: {
-              query: normalizedValue,
+              query: debouncedValue,
               ...(searchType !== 'all' ? { type: searchType } : {}),
             },
           })
@@ -141,9 +139,7 @@ const useSearchInput = (): SearchObject => {
     if (router.query.query !== debouncedValue) {
       setSearchValue(
         router.query.query
-          ? normalizeSearchQuery(
-              decodeURIComponent(router.query.query as string)
-            )
+          ? decodeURIComponent(router.query.query as string)
           : ''
       );
 
