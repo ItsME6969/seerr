@@ -1,9 +1,13 @@
 import Badge from '@app/components/Common/Badge';
+import Modal from '@app/components/Common/Modal';
 import { menuMessages } from '@app/components/Layout/Sidebar';
 import useClickOutside from '@app/hooks/useClickOutside';
 import { Permission, useUser } from '@app/hooks/useUser';
+import defineMessages from '@app/utils/defineMessages';
+import { unsubscribeToPushNotifications } from '@app/utils/pushSubscriptionHelpers';
 import { Transition } from '@headlessui/react';
 import {
+  ArrowRightOnRectangleIcon,
   ClockIcon,
   CogIcon,
   EllipsisHorizontalIcon,
@@ -12,6 +16,7 @@ import {
   FilmIcon,
   SparklesIcon,
   TvIcon,
+  UserIcon,
   UsersIcon,
 } from '@heroicons/react/24/outline';
 import {
@@ -22,9 +27,11 @@ import {
   FilmIcon as FilledFilmIcon,
   SparklesIcon as FilledSparklesIcon,
   TvIcon as FilledTvIcon,
+  UserIcon as FilledUserIcon,
   UsersIcon as FilledUsersIcon,
   XMarkIcon,
 } from '@heroicons/react/24/solid';
+import axios from 'axios';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { cloneElement, useEffect, useRef, useState, type JSX } from 'react';
@@ -49,6 +56,11 @@ interface MenuLink {
   dataTestId?: string;
 }
 
+const messages = defineMessages('components.Layout.MobileMenu', {
+  signout: 'Sign Out',
+  signoutConfirm: 'Are you sure you want to sign out?',
+});
+
 const MobileMenu = ({
   pendingRequestsCount,
   openIssuesCount,
@@ -58,7 +70,9 @@ const MobileMenu = ({
   const ref = useRef<HTMLDivElement>(null);
   const intl = useIntl();
   const [isOpen, setIsOpen] = useState(false);
-  const { hasPermission } = useUser();
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const { hasPermission, user, revalidate } = useUser();
   const router = useRouter();
   const isMenuLinkActive = (link: MenuLink) => {
     if (router.pathname.startsWith('/search')) {
@@ -82,6 +96,53 @@ const MobileMenu = ({
   });
 
   const toggle = () => setIsOpen(!isOpen);
+
+  const logout = async () => {
+    setIsLoggingOut(true);
+
+    const cleanUpPushSubscription = async () => {
+      try {
+        const unsubscribedEndpoint = await unsubscribeToPushNotifications(
+          user?.id
+        );
+
+        if (unsubscribedEndpoint) {
+          await axios.delete(
+            `/api/v1/user/${user?.id}/pushSubscription/${encodeURIComponent(
+              unsubscribedEndpoint
+            )}`,
+            { timeout: 3000 }
+          );
+        }
+      } catch {
+        // continue logout regardless
+      }
+    };
+
+    try {
+      await Promise.race([
+        cleanUpPushSubscription(),
+        new Promise<void>((resolve) => {
+          setTimeout(resolve, 5000);
+        }),
+      ]);
+
+      try {
+        localStorage.removeItem('pushNotificationsEnabled');
+      } catch {
+        // continue logout regardless
+      }
+
+      const response = await axios.post('/api/v1/auth/logout');
+
+      if (response.data?.status === 'ok') {
+        revalidate();
+      }
+    } finally {
+      setIsLoggingOut(false);
+      setShowLogoutModal(false);
+    }
+  };
 
   const menuLinks: MenuLink[] = [
     {
@@ -146,6 +207,13 @@ const MobileMenu = ({
       activeRegExp: /^\/users/,
       requiredPermission: Permission.MANAGE_USERS,
       dataTestId: 'sidebar-menu-users',
+    },
+    {
+      href: '/profile',
+      content: intl.formatMessage(menuMessages.profile),
+      svgIcon: <UserIcon className="mr-3 h-6 w-6" />,
+      svgIconSelected: <FilledUserIcon className="mr-3 h-6 w-6" />,
+      activeRegExp: /^\/profile/,
     },
     {
       href: '/settings',
@@ -238,6 +306,17 @@ const MobileMenu = ({
             </Link>
           );
         })}
+        <button
+          type="button"
+          className="flex items-center text-left"
+          onClick={() => {
+            setIsOpen(false);
+            setShowLogoutModal(true);
+          }}
+        >
+          <ArrowRightOnRectangleIcon className="h-5 w-5" />
+          <span className="ml-2">{intl.formatMessage(messages.signout)}</span>
+        </button>
       </Transition>
       <div className="padding-bottom-safe border-t border-gray-600 bg-gray-800/90 backdrop-blur">
         <div className="flex h-full items-center justify-between px-6 py-4 text-gray-100">
@@ -297,6 +376,27 @@ const MobileMenu = ({
           )}
         </div>
       </div>
+      <Transition
+        as="div"
+        enter="transition-opacity duration-300"
+        enterFrom="opacity-0"
+        enterTo="opacity-100"
+        leave="transition-opacity duration-300"
+        leaveFrom="opacity-100"
+        leaveTo="opacity-0"
+        show={showLogoutModal}
+      >
+        <Modal
+          title={intl.formatMessage(messages.signout)}
+          onCancel={() => setShowLogoutModal(false)}
+          onOk={logout}
+          okText={intl.formatMessage(messages.signout)}
+          okButtonType="danger"
+          loading={isLoggingOut}
+        >
+          <p>{intl.formatMessage(messages.signoutConfirm)}</p>
+        </Modal>
+      </Transition>
     </div>
   );
 };

@@ -586,3 +586,29 @@
 .ptr--box {
   margin-bottom: -13px !important;
 }
+
+@keyframes search-placeholder-marquee {
+  0%,
+  20% {
+    transform: translateX(0);
+  }
+
+  70%,
+  75% {
+    transform: translateX(var(--search-placeholder-shift));
+  }
+
+  100% {
+    transform: translateX(0);
+  }
+}
+
+.search-placeholder-marquee {
+  animation: search-placeholder-marquee 8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .search-placeholder-marquee {
+    animation: none;
+  }
+}

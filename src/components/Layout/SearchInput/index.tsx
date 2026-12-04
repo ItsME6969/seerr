@@ -3,6 +3,7 @@ import searchTypeMessages from '@app/i18n/searchTypeMessages';
 import defineMessages from '@app/utils/defineMessages';
 import { XCircleIcon } from '@heroicons/react/24/outline';
 import { MagnifyingGlassIcon } from '@heroicons/react/24/solid';
+import { useEffect, useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
 
 const messages = defineMessages('components.Layout.SearchInput', {
@@ -49,6 +50,49 @@ const SearchInput = () => {
     setSearchType,
     clear,
   } = useSearchInput();
+  const placeholder = intl.formatMessage(
+    messages[placeholderMessages[searchType]]
+  );
+  const isSearchEmpty = searchValue.length === 0;
+  const placeholderViewportRef = useRef<HTMLDivElement>(null);
+  const placeholderTextRef = useRef<HTMLSpanElement>(null);
+  const [placeholderShift, setPlaceholderShift] = useState(0);
+  const [isPlaceholderOverflowing, setIsPlaceholderOverflowing] =
+    useState(false);
+
+  useEffect(() => {
+    if (!isSearchEmpty) {
+      setPlaceholderShift(0);
+      setIsPlaceholderOverflowing(false);
+      return;
+    }
+
+    const updatePlaceholderOverflow = () => {
+      const viewport = placeholderViewportRef.current;
+      const text = placeholderTextRef.current;
+
+      if (!viewport || !text) {
+        return;
+      }
+
+      const shift = Math.min(0, viewport.clientWidth - text.scrollWidth);
+      setPlaceholderShift(shift);
+      setIsPlaceholderOverflowing(shift < 0);
+    };
+
+    updatePlaceholderOverflow();
+
+    const resizeObserver = new ResizeObserver(updatePlaceholderOverflow);
+    if (placeholderViewportRef.current) {
+      resizeObserver.observe(placeholderViewportRef.current);
+    }
+    if (placeholderTextRef.current) {
+      resizeObserver.observe(placeholderTextRef.current);
+    }
+
+    return () => resizeObserver.disconnect();
+  }, [isSearchEmpty, placeholder]);
+
   return (
     <div className="flex flex-1">
       <div className="flex w-full">
@@ -60,13 +104,31 @@ const SearchInput = () => {
             <div className="pointer-events-none absolute inset-y-0 left-3 flex items-center">
               <MagnifyingGlassIcon className="h-5 w-5" />
             </div>
+            {isSearchEmpty && (
+              <div
+                ref={placeholderViewportRef}
+                className="pointer-events-none absolute inset-y-0 left-10 right-2 flex items-center overflow-hidden"
+              >
+                <span
+                  ref={placeholderTextRef}
+                  className={`whitespace-nowrap text-gray-300 ${
+                    isPlaceholderOverflowing ? 'search-placeholder-marquee' : ''
+                  }`}
+                  style={
+                    {
+                      '--search-placeholder-shift': `${placeholderShift}px`,
+                    } as React.CSSProperties
+                  }
+                >
+                  {placeholder}
+                </span>
+              </div>
+            )}
             <input
               id="search_field"
               style={{ paddingRight: searchValue.length > 0 ? '1.75rem' : '' }}
-              className="block w-full border-0 bg-transparent py-2 pl-10 text-white placeholder-gray-300 focus:outline-none focus:ring-0 sm:text-base"
-              placeholder={intl.formatMessage(
-                messages[placeholderMessages[searchType]]
-              )}
+              className="block w-full border-0 bg-transparent py-2 pl-10 text-white placeholder:text-transparent focus:outline-none focus:ring-0 sm:text-base"
+              placeholder={placeholder}
               type="search"
               autoComplete="off"
               value={searchValue}

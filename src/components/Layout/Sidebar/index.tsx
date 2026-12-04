@@ -30,6 +30,7 @@ export const menuMessages = defineMessages('components.Layout.Sidebar', {
   issues: 'Issues',
   users: 'Users',
   settings: 'Settings',
+  profile: 'Profile',
 });
 
 interface SidebarProps {
