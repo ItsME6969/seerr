@@ -64,6 +64,7 @@ const messages = defineMessages('components.UserList', {
   deleteconfirm:
     'Are you sure you want to delete this user? All of their request data will be permanently removed.',
   localuser: 'Local User',
+  discorduser: 'Discord User',
   mediaServerUser: '{mediaServerName} User',
   createlocaluser: 'Create Local User',
   creating: 'Creating…',
@@ -912,6 +913,10 @@ const UserList = () => {
                     {intl.formatMessage(messages.mediaServerUser, {
                       mediaServerName: 'Jellyfin',
                     })}
+                  </Badge>
+                ) : user.userType === UserType.DISCORD ? (
+                  <Badge badgeType="success">
+                    {intl.formatMessage(messages.discorduser)}
                   </Badge>
                 ) : null}
               </Table.TD>

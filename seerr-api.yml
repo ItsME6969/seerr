@@ -4412,6 +4412,84 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/User'
+  /user/external:
+    get:
+      summary: List external user identities
+      description: Returns external identities managed by an administrator.
+      tags:
+        - users
+      responses:
+        '200':
+          description: External identities
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+    post:
+      summary: Create or update an external user identity
+      description: Creates or updates a login-less external Discord user.
+      tags:
+        - users
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                provider:
+                  type: string
+                  enum: [discord]
+                externalId:
+                  type: string
+                displayName:
+                  type: string
+                avatar:
+                  type: string
+                  nullable: true
+              required:
+                - provider
+                - externalId
+                - displayName
+      responses:
+        '200':
+          description: The linked Seerr user
+          content:
+            application/json:
+              schema:
+                type: object
+  /user/external/{identityId}/link:
+    post:
+      summary: Link an external identity to an existing user
+      description: Moves request ownership and links the external identity.
+      tags:
+        - users
+      parameters:
+        - in: path
+          name: identityId
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                userId:
+                  type: integer
+              required:
+                - userId
+      responses:
+        '200':
+          description: The linked Seerr user
+          content:
+            application/json:
+              schema:
+                type: object
   /user/import-from-plex:
     post:
       summary: Import all users from Plex

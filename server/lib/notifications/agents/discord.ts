@@ -23,6 +23,24 @@ import { BaseAgent } from './agent';
 const isValidSnowflake = (id: string): boolean =>
   DISCORD_SNOWFLAKE_REGEX.test(id);
 
+const getRequesterTagDiscordId = (
+  requesterTag?: string
+): string | undefined => {
+  const match = requesterTag?.match(/(?:^|-)(\d{17,20})$/);
+  return match && isValidSnowflake(match[1]) ? match[1] : undefined;
+};
+
+const getDiscordUserProfileLink = (
+  user: User | undefined,
+  discordId?: string
+): string | undefined => {
+  const id = discordId ?? user?.settings?.discordIds?.find(isValidSnowflake);
+
+  return id
+    ? `[${user?.displayName ?? 'Discord user'}](https://discord.com/users/${id})`
+    : user?.displayName;
+};
+
 interface DiscordImageEmbed {
   url?: string;
   proxy_url?: string;
@@ -97,17 +115,26 @@ class DiscordAgent
     const intl = getIntl(locale);
     const settings = getSettings();
     const { applicationUrl } = settings.main;
-    const { embedPoster } = settings.notifications.agents.discord;
+    const { embedPoster, options } = settings.notifications.agents.discord;
+    const includeRequestStatusLink = options.includeRequestStatusLink ?? false;
 
-    const appUrl =
-      applicationUrl || `http://localhost:${process.env.port || 5055}`;
+    const appUrl = includeRequestStatusLink
+      ? applicationUrl || `http://localhost:${process.env.port || 5055}`
+      : undefined;
+
     let color = EmbedColors.DARK_PURPLE;
     const fields: Field[] = [];
 
     if (payload.request) {
+      const requestedBy =
+        getDiscordUserProfileLink(
+          payload.request.requestedBy,
+          getRequesterTagDiscordId(payload.request.requesterTag)
+        ) ?? payload.request.requestedBy.displayName;
+
       fields.push({
         name: intl.formatMessage(globalMessages.requestedBy),
-        value: payload.request.requestedBy.displayName,
+        value: requestedBy ?? payload.request.requestedBy.displayName,
         inline: true,
       });
 
@@ -115,7 +142,9 @@ class DiscordAgent
       switch (type) {
         case Notification.MEDIA_PENDING:
           color = EmbedColors.ORANGE;
-          status = `[${intl.formatMessage(globalMessages.pendingApproval)}](${appUrl}/requests)`;
+          status = appUrl
+            ? `[${intl.formatMessage(globalMessages.pendingApproval)}](${appUrl}/requests)`
+            : intl.formatMessage(globalMessages.pendingApproval);
           break;
         case Notification.MEDIA_APPROVED:
         case Notification.MEDIA_AUTO_APPROVED:
@@ -146,7 +175,9 @@ class DiscordAgent
     } else if (payload.comment) {
       fields.push({
         name: intl.formatMessage(globalMessages.commentFrom, {
-          userName: payload.comment.user.displayName,
+          userName:
+            getDiscordUserProfileLink(payload.comment.user) ??
+            payload.comment.user.displayName,
         }),
         value: payload.comment.message,
         inline: false,
@@ -155,7 +186,9 @@ class DiscordAgent
       fields.push(
         {
           name: intl.formatMessage(globalMessages.reportedBy),
-          value: payload.issue.createdBy.displayName,
+          value:
+            getDiscordUserProfileLink(payload.issue.createdBy) ??
+            payload.issue.createdBy.displayName,
           inline: true,
         },
         {
@@ -253,17 +286,27 @@ class DiscordAgent
 
     try {
       if (settings.options.enableMentions) {
-        if (payload.notifyUser) {
-          if (
-            payload.notifyUser.settings?.hasNotificationType(
+        const userToMention =
+          payload.notifyUser ??
+          payload.request?.requestedBy ??
+          payload.comment?.user ??
+          payload.issue?.createdBy;
+        const requesterTagDiscordId = getRequesterTagDiscordId(
+          payload.request?.requesterTag
+        );
+
+        if (userToMention) {
+          if (requesterTagDiscordId) {
+            userMentions.push(`<@${requesterTagDiscordId}>`);
+          } else if (
+            userToMention.settings?.hasNotificationType(
               NotificationAgentKey.DISCORD,
               type
             ) &&
-            payload.notifyUser.settings.discordIds?.length
+            userToMention.settings.discordIds?.length
           ) {
-            const validIds = payload.notifyUser.settings.discordIds.filter(
-              (id) => isValidSnowflake(id)
-            );
+            const validIds =
+              userToMention.settings.discordIds.filter(isValidSnowflake);
             userMentions.push(...validIds.map((id) => `<@${id}>`));
           }
         }
@@ -292,7 +335,8 @@ class DiscordAgent
         }
       }
 
-      const allowedUserIds = userMentions.map((mention) =>
+      const uniqueUserMentions = [...new Set(userMentions)];
+      const allowedUserIds = uniqueUserMentions.map((mention) =>
         mention.replace(/[<@>]/g, '')
       );
 
@@ -302,7 +346,7 @@ class DiscordAgent
         settings.options.webhookRoleId &&
         isValidSnowflake(settings.options.webhookRoleId)
       ) {
-        userMentions.push(`<@&${settings.options.webhookRoleId}>`);
+        uniqueUserMentions.push(`<@&${settings.options.webhookRoleId}>`);
         allowedRoleIds.push(settings.options.webhookRoleId);
       }
 
@@ -327,7 +371,7 @@ class DiscordAgent
           : getSettings().main.applicationTitle,
         avatar_url: settings.options.botAvatarUrl,
         embeds: [this.buildEmbed(type, payload, locale)],
-        content: userMentions.join(' '),
+        content: uniqueUserMentions.join(' '),
         allowed_mentions: {
           users: allowedUserIds,
           roles: allowedRoleIds,

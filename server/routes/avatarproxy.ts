@@ -1,6 +1,7 @@
 import { MediaServerType } from '@server/constants/server';
 import { getRepository } from '@server/datasource';
 import { User } from '@server/entity/User';
+import { UserExternalIdentity } from '@server/entity/UserExternalIdentity';
 import ImageProxy from '@server/lib/imageproxy';
 import { getSettings } from '@server/lib/settings';
 import logger from '@server/logger';
@@ -13,12 +14,35 @@ import { createHash } from 'node:crypto';
 const router = Router();
 
 let _avatarImageProxy: ImageProxy | null = null;
+let _discordAvatarImageProxy: ImageProxy | null = null;
 
 function initAvatarImageProxy() {
   if (!_avatarImageProxy) {
     _avatarImageProxy = new ImageProxy('avatar', '');
   }
   return _avatarImageProxy;
+}
+
+function initDiscordAvatarImageProxy() {
+  if (!_discordAvatarImageProxy) {
+    _discordAvatarImageProxy = new ImageProxy('discord-avatar', '', {
+      maxCacheSize: 256 * 1024 * 1024,
+      cacheMaxAge: 365 * 24 * 60 * 60,
+    });
+  }
+  return _discordAvatarImageProxy;
+}
+
+function isDiscordAvatarUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return (
+      url.protocol === 'https:' &&
+      ['cdn.discordapp.com', 'media.discordapp.net'].includes(url.hostname)
+    );
+  } catch {
+    return false;
+  }
 }
 
 function getJellyfinAvatarUrl(userId: string) {
@@ -97,6 +121,51 @@ export async function checkAvatarChanged(
     return { changed: false };
   }
 }
+
+router.get('/discord/:userId', async (req, res, next) => {
+  const userId = Number(req.params.userId);
+  if (!Number.isInteger(userId)) {
+    return next({ status: 400, message: 'Invalid Discord user ID.' });
+  }
+
+  try {
+    const identity = await getRepository(UserExternalIdentity).findOne({
+      where: { user: { id: userId } },
+      order: { updatedAt: 'DESC' },
+    });
+
+    const avatarUrl = identity?.avatar ?? '';
+    if (!identity || !isDiscordAvatarUrl(avatarUrl)) {
+      return next({ status: 404, message: 'Discord avatar not found.' });
+    }
+
+    const imageData = await initDiscordAvatarImageProxy().getImage(avatarUrl);
+    const userEtag = req.headers['if-none-match'];
+
+    if (userEtag && userEtag === `"${imageData.meta.etag}"`) {
+      return res.status(304).end();
+    }
+
+    res.writeHead(200, {
+      'Content-Type': `image/${imageData.meta.extension}`,
+      'Content-Length': imageData.imageBuffer.length,
+      'Cache-Control': `public, max-age=${imageData.meta.curRevalidate}`,
+      ETag: `"${imageData.meta.etag}"`,
+      'OS-Cache-Key': imageData.meta.cacheKey,
+      'OS-Cache-Status': imageData.meta.cacheMiss ? 'MISS' : 'HIT',
+    });
+
+    return res.end(imageData.imageBuffer);
+  } catch (e) {
+    logger.error('Failed to proxy Discord avatar', {
+      errorMessage: e.message,
+    });
+    if (!res.headersSent) {
+      return next({ status: 500, message: 'Failed to proxy Discord avatar.' });
+    }
+    return next(e);
+  }
+});
 
 router.get('/:jellyfinUserId', async (req, res, next) => {
   if (!req.params.jellyfinUserId.match(/^[a-f0-9]{32}$/)) {

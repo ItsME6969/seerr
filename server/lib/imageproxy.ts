@@ -172,6 +172,7 @@ class ImageProxy {
   private cacheVersion;
   private key;
   private maxCacheSize;
+  private cacheMaxAge?: number;
   private pendingWrites = new Map<string, Promise<ImageResponse | null>>();
 
   constructor(
@@ -182,11 +183,13 @@ class ImageProxy {
       rateLimitOptions?: rateLimitOptions;
       headers?: Record<string, string>;
       maxCacheSize?: number;
+      cacheMaxAge?: number;
     } = {}
   ) {
     this.cacheVersion = options.cacheVersion ?? 1;
     this.key = key;
     this.maxCacheSize = options.maxCacheSize;
+    this.cacheMaxAge = options.cacheMaxAge;
     this.axios = axios.create({
       baseURL: baseUrl,
       headers: options.headers,
@@ -335,9 +338,9 @@ class ImageProxy {
         ''
       );
 
-      let maxAge = Number(
-        String(response.headers['cache-control'] ?? '0').split('=')[1]
-      );
+      let maxAge =
+        this.cacheMaxAge ??
+        Number(String(response.headers['cache-control'] ?? '0').split('=')[1]);
 
       if (!maxAge) maxAge = 86400;
       const expireAt = Date.now() + maxAge * 1000;

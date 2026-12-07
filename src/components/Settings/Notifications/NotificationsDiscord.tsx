@@ -39,6 +39,9 @@ const messages = defineMessages('components.Settings.Notifications', {
   validationWebhookThreadId: 'You must provide a valid Discord Thread ID',
   validationTypes: 'You must select at least one notification type',
   enableMentions: 'Enable Mentions',
+  includeRequestStatusLink: 'Include Request Status Link',
+  includeRequestStatusLinkTip:
+    'Adds a link to your Seerr server to request status fields in Discord notifications. Disabled by default for privacy.',
 });
 
 const NotificationsDiscord = () => {
@@ -97,6 +100,8 @@ const NotificationsDiscord = () => {
         webhookRoleId: data?.options.webhookRoleId,
         webhookThreadId: data?.options.webhookThreadId,
         enableMentions: data?.options.enableMentions,
+        includeRequestStatusLink:
+          data?.options.includeRequestStatusLink ?? false,
         locale: data?.options.locale || 'en',
         useUserLocale: data?.options.useUserLocale ?? false,
       }}
@@ -114,6 +119,7 @@ const NotificationsDiscord = () => {
               webhookRoleId: values.webhookRoleId,
               webhookThreadId: values.webhookThreadId,
               enableMentions: values.enableMentions,
+              includeRequestStatusLink: values.includeRequestStatusLink,
               locale: values.locale,
               useUserLocale: values.useUserLocale,
             },
@@ -167,6 +173,7 @@ const NotificationsDiscord = () => {
                 webhookRoleId: values.webhookRoleId,
                 webhookThreadId: values.webhookThreadId,
                 enableMentions: values.enableMentions,
+                includeRequestStatusLink: values.includeRequestStatusLink,
                 locale: values.locale,
                 useUserLocale: values.useUserLocale,
               },
@@ -337,6 +344,24 @@ const NotificationsDiscord = () => {
                   type="checkbox"
                   id="enableMentions"
                   name="enableMentions"
+                />
+              </div>
+            </div>
+            <div className="form-row">
+              <label
+                htmlFor="includeRequestStatusLink"
+                className="checkbox-label"
+              >
+                {intl.formatMessage(messages.includeRequestStatusLink)}
+                <span className="label-tip">
+                  {intl.formatMessage(messages.includeRequestStatusLinkTip)}
+                </span>
+              </label>
+              <div className="form-input-area">
+                <Field
+                  type="checkbox"
+                  id="includeRequestStatusLink"
+                  name="includeRequestStatusLink"
                 />
               </div>
             </div>

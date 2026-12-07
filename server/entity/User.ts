@@ -28,6 +28,7 @@ import {
 import Issue from './Issue';
 import { MediaRequest } from './MediaRequest';
 import SeasonRequest from './SeasonRequest';
+import { UserExternalIdentity } from './UserExternalIdentity';
 import { UserPushSubscription } from './UserPushSubscription';
 import { UserSettings } from './UserSettings';
 
@@ -142,6 +143,12 @@ export class User {
     onDelete: 'CASCADE',
   })
   public settings?: UserSettings;
+
+  @OneToMany(
+    () => UserExternalIdentity,
+    (externalIdentity) => externalIdentity.user
+  )
+  public externalIdentities: UserExternalIdentity[];
 
   @OneToMany(() => UserPushSubscription, (pushSub) => pushSub.user)
   public pushSubscriptions: UserPushSubscription[];

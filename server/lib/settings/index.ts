@@ -235,6 +235,7 @@ export interface NotificationAgentDiscord extends NotificationAgentConfig {
     webhookRoleId?: string;
     webhookThreadId?: string;
     enableMentions: boolean;
+    includeRequestStatusLink: boolean;
     locale: AvailableLocale;
     useUserLocale: boolean;
   };
@@ -492,6 +493,7 @@ class Settings {
               webhookUrl: '',
               webhookRoleId: '',
               enableMentions: true,
+              includeRequestStatusLink: false,
               locale: 'en',
               useUserLocale: true,
             },

@@ -8,7 +8,9 @@ import dataSource, { getRepository } from '@server/datasource';
 import Media from '@server/entity/Media';
 import { MediaRequest } from '@server/entity/MediaRequest';
 import { User } from '@server/entity/User';
+import { UserExternalIdentity } from '@server/entity/UserExternalIdentity';
 import { UserPushSubscription } from '@server/entity/UserPushSubscription';
+import { UserSettings } from '@server/entity/UserSettings';
 import { Watchlist } from '@server/entity/Watchlist';
 import type { WatchlistResponse } from '@server/interfaces/api/discoverInterfaces';
 import type {
@@ -17,6 +19,7 @@ import type {
   UserResultsResponse,
   UserWatchDataResponse,
 } from '@server/interfaces/api/userInterfaces';
+import { Notification } from '@server/lib/notifications';
 import { Permission, hasPermission } from '@server/lib/permissions';
 import { getSettings } from '@server/lib/settings';
 import logger from '@server/logger';
@@ -32,6 +35,224 @@ import { In, Not } from 'typeorm';
 import userSettingsRoutes from './usersettings';
 
 const router = Router();
+
+const discordSnowflake = /^\d{17,20}$/;
+
+router.get(
+  '/external',
+  isAuthenticated(Permission.MANAGE_USERS),
+  async (_req, res, next) => {
+    try {
+      const identities = await getRepository(UserExternalIdentity).find({
+        relations: { user: true },
+        order: { displayName: 'ASC' },
+      });
+
+      return res.json(
+        identities.map((identity) => ({
+          id: identity.id,
+          provider: identity.provider,
+          externalId: identity.externalId,
+          displayName: identity.displayName,
+          avatar: identity.avatar,
+          user: {
+            id: identity.user.id,
+            displayName: identity.user.displayName,
+            userType: identity.user.userType,
+          },
+        }))
+      );
+    } catch (e) {
+      next({ status: 500, message: e.message });
+    }
+  }
+);
+
+router.post(
+  '/external',
+  isAuthenticated(Permission.MANAGE_USERS),
+  async (req, res, next) => {
+    try {
+      const { provider, externalId, displayName, avatar } = req.body as {
+        provider?: string;
+        externalId?: string;
+        displayName?: string;
+        avatar?: string;
+      };
+
+      if (
+        provider !== 'discord' ||
+        !externalId ||
+        !discordSnowflake.test(externalId) ||
+        !displayName
+      ) {
+        return next({
+          status: 400,
+          message: 'A valid Discord externalId and displayName are required.',
+        });
+      }
+
+      const user = await dataSource.transaction(async (manager) => {
+        const identityRepository = manager.getRepository(UserExternalIdentity);
+        const userRepository = manager.getRepository(User);
+        const settingsRepository = manager.getRepository(UserSettings);
+
+        let identity = await identityRepository.findOne({
+          where: { provider, externalId },
+          relations: { user: { settings: true } },
+        });
+
+        if (!identity) {
+          const createdUser = await userRepository.save(
+            new User({
+              email: `discord-${externalId}@external.invalid`,
+              username: displayName,
+              avatar: avatar ?? '',
+              permissions: getSettings().main.defaultPermissions,
+              userType: UserType.DISCORD,
+              plexToken: '',
+            })
+          );
+
+          await settingsRepository.save(
+            new UserSettings({
+              user: { id: createdUser.id } as User,
+              discordIds: [externalId],
+              notificationTypes: { discord: Notification.MEDIA_AVAILABLE },
+            })
+          );
+
+          identity = await identityRepository.save(
+            identityRepository.create({
+              provider,
+              externalId,
+              displayName,
+              avatar,
+              user: { id: createdUser.id } as User,
+            })
+          );
+          createdUser.avatar = `/avatarproxy/discord/${createdUser.id}`;
+          await userRepository.save(createdUser);
+          return {
+            id: createdUser.id,
+            displayName,
+            userType: createdUser.userType,
+          };
+        } else {
+          identity.displayName = displayName;
+          identity.avatar = avatar ?? identity.avatar;
+          identity = await identityRepository.save(identity);
+
+          const linkedUser = identity.user;
+          const settings =
+            linkedUser.settings ?? new UserSettings({ user: linkedUser });
+          settings.discordIds = Array.from(
+            new Set([...(settings.discordIds ?? []), externalId])
+          );
+          settings.notificationTypes = {
+            ...(settings.notificationTypes ?? {}),
+            discord:
+              (settings.notificationTypes?.discord ?? 0) |
+              Notification.MEDIA_AVAILABLE,
+          };
+          linkedUser.settings = await settingsRepository.save(settings);
+
+          if (linkedUser.userType === UserType.DISCORD) {
+            linkedUser.username = displayName;
+            linkedUser.avatar = `/avatarproxy/discord/${linkedUser.id}`;
+            await userRepository.save(linkedUser);
+          }
+        }
+
+        return {
+          id: identity.user.id,
+          displayName,
+          userType: identity.user.userType,
+        };
+      });
+
+      return res.status(200).json(user);
+    } catch (e) {
+      next({ status: 500, message: e.message });
+    }
+  }
+);
+
+router.post(
+  '/external/:identityId/link',
+  isAuthenticated(Permission.MANAGE_USERS),
+  async (req, res, next) => {
+    try {
+      const targetUserId = Number(req.body.userId);
+      const identityId = Number(req.params.identityId);
+
+      if (!Number.isInteger(targetUserId) || !Number.isInteger(identityId)) {
+        return next({ status: 400, message: 'Valid user IDs are required.' });
+      }
+
+      const linkedUser = await dataSource.transaction(async (manager) => {
+        const identityRepository = manager.getRepository(UserExternalIdentity);
+        const userRepository = manager.getRepository(User);
+        const requestRepository = manager.getRepository(MediaRequest);
+        const settingsRepository = manager.getRepository(UserSettings);
+
+        const identity = await identityRepository.findOneOrFail({
+          where: { id: identityId },
+          relations: { user: { settings: true } },
+        });
+        const target = await userRepository.findOneOrFail({
+          where: { id: targetUserId },
+          relations: { settings: true },
+        });
+
+        if (identity.user.id === target.id) {
+          return target;
+        }
+
+        const source = identity.user;
+
+        await requestRepository
+          .createQueryBuilder()
+          .update(MediaRequest)
+          .set({ requestedBy: target })
+          .where('requestedById = :sourceId', { sourceId: identity.user.id })
+          .execute();
+
+        const targetSettings =
+          target.settings ?? new UserSettings({ user: target });
+        targetSettings.discordIds = Array.from(
+          new Set([
+            ...(targetSettings.discordIds ?? []),
+            ...(source.settings?.discordIds ?? []),
+            identity.externalId,
+          ])
+        );
+        targetSettings.notificationTypes = {
+          ...(targetSettings.notificationTypes ?? {}),
+          discord:
+            (targetSettings.notificationTypes?.discord ?? 0) |
+            Notification.MEDIA_AVAILABLE,
+        };
+        target.settings = await settingsRepository.save(targetSettings);
+
+        identity.user = target;
+        await identityRepository.save(identity);
+
+        // Keep the source account intact. A user may have watchlists or issues
+        // that are not part of the request history; deleting it here would
+        // cascade those records. The external identity now resolves to the
+        // target account, so future requests and availability notifications
+        // use the linked user.
+
+        return target;
+      });
+
+      return res.status(200).json({ id: linkedUser.id });
+    } catch (e) {
+      next({ status: 500, message: e.message });
+    }
+  }
+);
 
 router.get('/', async (req, res, next) => {
   try {
