@@ -29,7 +29,7 @@ export const useToasts = () => {
           );
         },
         {
-          duration: options?.autoDismiss !== false ? 4000 : Infinity,
+          duration: options?.autoDismiss !== false ? 2000 : Infinity,
         }
       );
 

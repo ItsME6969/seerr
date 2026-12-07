@@ -221,7 +221,8 @@ const CoreApp: Omit<NextAppComponentType, 'origGetInitialProps'> = ({
               <UserContext initialUser={user}>{component}</UserContext>
               <Toaster
                 position="top-right"
-                toastOptions={{ duration: 4000 }}
+                containerClassName="app-toaster"
+                toastOptions={{ duration: 2000 }}
                 containerStyle={{
                   zIndex: 10000,
                   paddingTop: 'env(safe-area-inset-top)',

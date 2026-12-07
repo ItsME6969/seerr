@@ -28,11 +28,11 @@ const Toast = ({
         show={transitionState === 'entered'}
         appear
         enter="transition duration-300 transform-gpu"
-        enterFrom="opacity-0 scale-95"
-        enterTo="opacity-100 scale-100"
-        leave="transition duration-150 transform-gpu"
-        leaveFrom="opacity-100 scale-100"
-        leaveTo="opacity-0 scale-90"
+        enterFrom="opacity-0 scale-75 translate-y-4"
+        enterTo="opacity-100 scale-100 translate-y-0"
+        leave="transition duration-300 transform-gpu"
+        leaveFrom="opacity-100 scale-100 translate-y-0"
+        leaveTo="opacity-0 scale-75 translate-y-4"
       >
         <div className="pointer-events-auto w-full max-w-sm rounded-lg bg-gray-800 shadow-lg ring-1 ring-gray-500">
           <div className="overflow-hidden rounded-lg ring-1 ring-black ring-opacity-5">

@@ -394,6 +394,14 @@
     width: 360px;
   }
 
+  @media (max-width: 639px) {
+    .app-toaster > div {
+      top: 50% !important;
+      bottom: auto !important;
+      transform: translateY(-50%) !important;
+    }
+  }
+
   .react-select-container {
     @apply w-full;
   }
