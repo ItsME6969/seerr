@@ -14,8 +14,8 @@ import { useRouter } from 'next/router';
 import { useIntl, type MessageDescriptor } from 'react-intl';
 
 const messages = defineMessages('components.Discover.DiscoverKeyword', {
-  keywordMovies: 'Keyword: "{keywordTitle}" - Movies',
-  keywordSeries: 'Keyword: "{keywordTitle}" - Series',
+  keywordMovies: 'Keyword: "{keywordTitle}"',
+  keywordSeries: 'Keyword: "{keywordTitle}"',
   sortPopularityDesc: 'Popularity Descending',
   sortPopularityAsc: 'Popularity Ascending',
   sortReleaseDateDesc: 'Release Date Descending',

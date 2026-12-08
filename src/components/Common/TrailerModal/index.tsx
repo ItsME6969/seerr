@@ -89,6 +89,29 @@ const TrailerModal = ({ videoKey, title, onClose }: TrailerModalProps) => {
     };
   }, [videoKey]);
 
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      const orientation = screen.orientation as ScreenOrientation & {
+        lock?: (orientation: 'landscape') => Promise<void>;
+      };
+
+      if (document.fullscreenElement) {
+        orientation.lock?.('landscape').catch(() => {
+          // Orientation locking is unsupported or unavailable in this browser.
+        });
+      } else {
+        orientation.unlock();
+      }
+    };
+
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+      screen.orientation?.unlock();
+    };
+  }, []);
+
   const openYoutube = (event: React.MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
     const currentTime = Math.floor(playerRef.current?.getCurrentTime() ?? 0);

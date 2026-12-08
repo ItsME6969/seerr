@@ -50,14 +50,18 @@ const KeywordHeading = ({ title, keywordTitle }: KeywordHeadingProps) => {
 
   return (
     <span className="flex min-w-0 items-center">
-      <span className="shrink-0">{title.slice(0, keywordStart)}</span>
+      <span className="text-overseerr shrink-0">
+        {title.slice(0, keywordStart)}
+      </span>
       <span
         ref={viewportRef}
         className="min-w-0 flex-1 overflow-hidden whitespace-nowrap"
       >
         <span
           ref={keywordRef}
-          className={isKeywordOverflowing ? 'search-placeholder-marquee' : ''}
+          className={`text-overseerr inline-block ${
+            isKeywordOverflowing ? 'search-placeholder-marquee' : ''
+          }`}
           style={
             {
               '--search-placeholder-shift': `${keywordShift}px`,
@@ -67,7 +71,7 @@ const KeywordHeading = ({ title, keywordTitle }: KeywordHeadingProps) => {
           {keywordTitle}
         </span>
       </span>
-      <span className="shrink-0">
+      <span className="text-overseerr shrink-0">
         {title.slice(keywordStart + keywordTitle.length)}
       </span>
     </span>
