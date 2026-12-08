@@ -1,6 +1,7 @@
 import Header from '@app/components/Common/Header';
 import ListView from '@app/components/Common/ListView';
 import PageTitle from '@app/components/Common/PageTitle';
+import KeywordHeading from '@app/components/Discover/KeywordHeading';
 import KeywordMediaTabs from '@app/components/Discover/KeywordMediaTabs';
 import useDiscover, { encodeURIExtraParams } from '@app/hooks/useDiscover';
 import { useUpdateQueryParams } from '@app/hooks/useUpdateQueryParams';
@@ -88,18 +89,18 @@ const DiscoverKeyword = ({ mediaType }: { mediaType: 'movie' | 'tv' }) => {
   return (
     <>
       <PageTitle title={title} />
-      <div className="mb-5 mt-1 flex items-end justify-between gap-4">
+      <div className="mb-5 mt-1 flex flex-col items-stretch gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0 flex-1">
           <Header>
             {isLoadingInitialData ? (
               <div className="h-9 w-72 animate-pulse rounded-lg bg-gray-700/70" />
             ) : (
-              title
+              <KeywordHeading title={title} keywordTitle={keywordTitle ?? ''} />
             )}
           </Header>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <div className="flex">
+        <div className="flex w-full shrink-0 flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:items-center">
+          <div className="order-2 flex sm:order-1">
             <span className="inline-flex items-center rounded-l-md border border-r-0 border-gray-500 bg-gray-800 px-3 text-gray-100 sm:text-sm">
               <BarsArrowDownIcon className="h-5 w-5" />
             </span>
@@ -117,11 +118,13 @@ const DiscoverKeyword = ({ mediaType }: { mediaType: 'movie' | 'tv' }) => {
               ))}
             </select>
           </div>
-          <KeywordMediaTabs
-            active={mediaType}
-            keywordIds={router.query.keywords as string}
-            sortBy={router.query.sortBy as string}
-          />
+          <div className="order-1 sm:order-2">
+            <KeywordMediaTabs
+              active={mediaType}
+              keywordIds={router.query.keywords as string}
+              sortBy={router.query.sortBy as string}
+            />
+          </div>
         </div>
       </div>
       <ListView

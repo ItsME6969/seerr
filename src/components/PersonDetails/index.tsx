@@ -11,6 +11,7 @@ import defineMessages from '@app/utils/defineMessages';
 import { CircleStackIcon, FilmIcon, TvIcon } from '@heroicons/react/24/solid';
 import type { PersonCombinedCreditsResponse } from '@server/interfaces/api/personInterfaces';
 import type { PersonDetails as PersonDetailsType } from '@server/models/Person';
+import type { MediaType as SearchMediaType } from '@server/models/Search';
 import { groupBy } from 'lodash';
 import { useRouter } from 'next/router';
 import { useMemo, useState } from 'react';
@@ -28,6 +29,43 @@ const messages = defineMessages('components.PersonDetails', {
 });
 
 type MediaType = 'all' | 'movie' | 'tv';
+type PersonCredit =
+  | PersonCombinedCreditsResponse['cast'][number]
+  | PersonCombinedCreditsResponse['crew'][number];
+
+const getCreditMediaType = (media: PersonCredit): SearchMediaType => {
+  // Collection results can be returned as movies by TMDB, but lack the
+  // movie/TV metadata fields that are present on actual credits.
+  const hasMediaMetadata = Boolean(
+    media.releaseDate ||
+    media.firstAirDate ||
+    media.popularity != null ||
+    media.voteAverage != null ||
+    media.voteCount != null ||
+    media.video != null ||
+    media.genreIds?.length
+  );
+
+  if (media.mediaType === 'movie' && !hasMediaMetadata) {
+    return 'collection';
+  }
+
+  return media.mediaType as SearchMediaType;
+};
+
+const getCreditFilterType = (
+  media: PersonCredit
+): 'movie' | 'tv' | undefined => {
+  const mediaType = getCreditMediaType(media);
+
+  // Collections are movie content for the person-page filter, while they
+  // remain collections when rendered by TitleCard.
+  if (mediaType === 'collection' || mediaType === 'movie') {
+    return 'movie';
+  }
+
+  return mediaType === 'tv' ? 'tv' : undefined;
+};
 
 const PersonDetails = () => {
   const intl = useIntl();
@@ -46,7 +84,8 @@ const PersonDetails = () => {
   const sortedCast = useMemo(() => {
     const filtered = (combinedCredits?.cast ?? []).filter(
       (media) =>
-        currentMediaType === 'all' || media.mediaType === currentMediaType
+        currentMediaType === 'all' ||
+        getCreditFilterType(media) === currentMediaType
     );
     const grouped = groupBy(filtered, 'id');
 
@@ -68,7 +107,8 @@ const PersonDetails = () => {
   const sortedCrew = useMemo(() => {
     const filtered = (combinedCredits?.crew ?? []).filter(
       (media) =>
-        currentMediaType === 'all' || media.mediaType === currentMediaType
+        currentMediaType === 'all' ||
+        getCreditFilterType(media) === currentMediaType
     );
     const grouped = groupBy(filtered, 'id');
 
@@ -136,7 +176,7 @@ const PersonDetails = () => {
   const isLoading = !combinedCredits && !errorCombinedCredits;
 
   const mediaTypePicker = (
-    <div className="mb-2 flex flex-grow overflow-hidden rounded-md border border-gray-500 text-sm sm:mb-0 sm:mr-2 lg:flex-grow-0">
+    <div className="mb-0 flex flex-grow overflow-hidden rounded-md border border-gray-500 text-sm sm:mb-0 sm:mr-2 lg:mb-2 lg:flex-grow-0">
       {(
         [
           {
@@ -188,21 +228,21 @@ const PersonDetails = () => {
       </div>
       <ul className="cards-vertical">
         {sortedCast?.map((media, index) => {
+          const mediaType = getCreditMediaType(media);
+
           return (
             <li key={`list-cast-item-${media.id}-${index}`}>
               <TitleCard
                 key={media.id}
                 id={media.id}
-                title={media.mediaType === 'movie' ? media.title : media.name}
+                title={mediaType === 'movie' ? media.title : media.name}
                 userScore={media.voteAverage}
                 year={
-                  media.mediaType === 'movie'
-                    ? media.releaseDate
-                    : media.firstAirDate
+                  mediaType === 'movie' ? media.releaseDate : media.firstAirDate
                 }
                 image={media.posterPath}
                 summary={media.overview}
-                mediaType={media.mediaType as 'movie' | 'tv'}
+                mediaType={mediaType}
                 status={media.mediaInfo?.status}
                 canExpand
               />
@@ -229,21 +269,21 @@ const PersonDetails = () => {
       </div>
       <ul className="cards-vertical">
         {sortedCrew?.map((media, index) => {
+          const mediaType = getCreditMediaType(media);
+
           return (
             <li key={`list-crew-item-${media.id}-${index}`}>
               <TitleCard
                 key={media.id}
                 id={media.id}
-                title={media.mediaType === 'movie' ? media.title : media.name}
+                title={mediaType === 'movie' ? media.title : media.name}
                 userScore={media.voteAverage}
                 year={
-                  media.mediaType === 'movie'
-                    ? media.releaseDate
-                    : media.firstAirDate
+                  mediaType === 'movie' ? media.releaseDate : media.firstAirDate
                 }
                 image={media.posterPath}
                 summary={media.overview}
-                mediaType={media.mediaType as 'movie' | 'tv'}
+                mediaType={mediaType}
                 status={media.mediaInfo?.status}
                 canExpand
               />
@@ -277,7 +317,7 @@ const PersonDetails = () => {
         </div>
       )}
       <div
-        className={`relative z-10 mb-8 mt-4 flex flex-col items-center lg:flex-row ${
+        className={`relative z-10 mb-2 mt-4 flex flex-col items-center lg:mb-8 lg:flex-row ${
           data.biography ? 'lg:items-start' : ''
         }`}
       >
@@ -323,7 +363,6 @@ const PersonDetails = () => {
               </div>
             )}
           </div>
-          <div className="lg:hidden">{mediaTypePicker}</div>
           {data.biography && (
             <div className="relative text-left">
               {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events */}
@@ -344,6 +383,7 @@ const PersonDetails = () => {
               </div>
             </div>
           )}
+          <div className="mt-5 lg:hidden">{mediaTypePicker}</div>
         </div>
       </div>
       {data.knownForDepartment === 'Acting' ? [cast, crew] : [crew, cast]}

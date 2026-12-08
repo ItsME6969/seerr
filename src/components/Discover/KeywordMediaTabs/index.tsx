@@ -25,10 +25,10 @@ const KeywordMediaTabs = ({
   const query = params.toString() ? `?${params.toString()}` : '';
 
   return (
-    <div className="flex shrink-0 overflow-hidden rounded-md border border-gray-500 text-sm">
+    <div className="flex w-full shrink-0 overflow-hidden rounded-md border border-gray-500 text-sm sm:w-auto">
       <Link
         href={`/discover/keyword${query ? `${query}&mediaType=movie` : '?mediaType=movie'}`}
-        className={`px-4 py-2 transition ${
+        className={`flex-1 px-4 py-2 text-center transition sm:flex-none ${
           selected === 'movie'
             ? 'bg-blue-600 text-white'
             : 'bg-gray-800 text-gray-300 hover:bg-gray-700 hover:text-white'
@@ -40,7 +40,7 @@ const KeywordMediaTabs = ({
       </Link>
       <Link
         href={`/discover/keyword${query ? `${query}&mediaType=tv` : '?mediaType=tv'}`}
-        className={`border-l border-gray-500 px-4 py-2 transition ${
+        className={`flex-1 border-l border-gray-500 px-4 py-2 text-center transition sm:flex-none ${
           selected === 'tv'
             ? 'bg-purple-600 text-white'
             : 'bg-gray-800 text-gray-300 hover:bg-gray-700 hover:text-white'

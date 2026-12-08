@@ -74,12 +74,12 @@ const DiscoverMovieKeyword = () => {
   return (
     <>
       <PageTitle title={title} />
-      <div className="mb-5 mt-1 flex items-end justify-between gap-4">
+      <div className="mb-5 mt-1 flex flex-col items-stretch gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0 flex-1">
           <Header>{title}</Header>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <div className="flex">
+        <div className="flex w-full shrink-0 flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:items-center">
+          <div className="order-2 flex sm:order-1">
             <span className="inline-flex items-center rounded-l-md border border-r-0 border-gray-500 bg-gray-800 px-3 text-gray-100 sm:text-sm">
               <BarsArrowDownIcon className="h-5 w-5" />
             </span>
@@ -118,11 +118,13 @@ const DiscoverMovieKeyword = () => {
               </option>
             </select>
           </div>
-          <KeywordMediaTabs
-            active="movie"
-            keywordIds={router.query.keywords as string}
-            sortBy={router.query.sortBy as string}
-          />
+          <div className="order-1 sm:order-2">
+            <KeywordMediaTabs
+              active="movie"
+              keywordIds={router.query.keywords as string}
+              sortBy={router.query.sortBy as string}
+            />
+          </div>
         </div>
       </div>
       <ListView
