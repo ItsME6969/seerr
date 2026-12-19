@@ -23,6 +23,10 @@ import { BaseAgent } from './agent';
 const isValidSnowflake = (id: string): boolean =>
   DISCORD_SNOWFLAKE_REGEX.test(id);
 
+const DEFAULT_AVATAR_URL =
+  'https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/seerr.png';
+const LOCAL_AVATAR_PATH = '/images/seerr-discord.png';
+
 const getRequesterTagDiscordId = (
   requesterTag?: string
 ): string | undefined => {
@@ -285,6 +289,11 @@ class DiscordAgent
     const userMentions: string[] = [];
 
     try {
+      const { applicationUrl } = getSettings().main;
+      const defaultAvatarUrl = applicationUrl
+        ? `${applicationUrl.replace(/\/$/, '')}${LOCAL_AVATAR_PATH}`
+        : DEFAULT_AVATAR_URL;
+
       if (settings.options.enableMentions) {
         const userToMention =
           payload.notifyUser ??
@@ -369,7 +378,7 @@ class DiscordAgent
         username: settings.options.botUsername
           ? settings.options.botUsername
           : getSettings().main.applicationTitle,
-        avatar_url: settings.options.botAvatarUrl,
+        avatar_url: settings.options.botAvatarUrl || defaultAvatarUrl,
         embeds: [this.buildEmbed(type, payload, locale)],
         content: uniqueUserMentions.join(' '),
         allowed_mentions: {
