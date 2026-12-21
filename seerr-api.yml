@@ -7135,6 +7135,68 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/MovieResult'
+  /movie/{movieId}/reviews:
+    get:
+      summary: Get movie reviews
+      description: Returns TMDB reviews for the provided movie ID in a JSON object.
+      tags:
+        - movies
+      parameters:
+        - in: path
+          name: movieId
+          required: true
+          schema:
+            type: number
+            example: 337401
+        - in: query
+          name: page
+          schema:
+            type: number
+            example: 1
+            default: 1
+        - in: query
+          name: language
+          schema:
+            type: string
+            example: en
+      responses:
+        '200':
+          description: Movie reviews
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  page:
+                    type: number
+                    example: 1
+                  totalPages:
+                    type: number
+                    example: 1
+                  totalResults:
+                    type: number
+                    example: 10
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        author:
+                          type: string
+                        avatarPath:
+                          type: string
+                          nullable: true
+                        rating:
+                          type: number
+                          nullable: true
+                        content:
+                          type: string
+                        createdAt:
+                          type: string
+                        url:
+                          type: string
   /movie/{movieId}/similar:
     get:
       summary: Get similar movies
@@ -7380,6 +7442,65 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/TvResult'
+  /tv/{tvId}/reviews:
+    get:
+      summary: Get TV reviews
+      description: Returns TMDB reviews for the provided TV series ID in a JSON object.
+      tags:
+        - tv
+      parameters:
+        - in: path
+          name: tvId
+          required: true
+          schema:
+            type: number
+            example: 76479
+        - in: query
+          name: page
+          schema:
+            type: number
+            example: 1
+            default: 1
+        - in: query
+          name: language
+          schema:
+            type: string
+            example: en
+      responses:
+        '200':
+          description: TV reviews
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  page:
+                    type: number
+                  totalPages:
+                    type: number
+                  totalResults:
+                    type: number
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        author:
+                          type: string
+                        avatarPath:
+                          type: string
+                          nullable: true
+                        rating:
+                          type: number
+                          nullable: true
+                        content:
+                          type: string
+                        createdAt:
+                          type: string
+                        url:
+                          type: string
   /tv/{tvId}/similar:
     get:
       summary: Get similar TV series

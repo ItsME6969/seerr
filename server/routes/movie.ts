@@ -106,6 +106,46 @@ movieRoutes.get('/:id/recommendations', async (req, res, next) => {
   }
 });
 
+movieRoutes.get('/:id/reviews', async (req, res, next) => {
+  const tmdb = new TheMovieDb();
+
+  try {
+    const reviews = await tmdb.getMovieReviews({
+      movieId: Number(req.params.id),
+      page: Number(req.query.page) || 1,
+      language: (req.query.language as string) ?? req.locale,
+    });
+
+    return res.status(200).json({
+      page: reviews.page,
+      totalPages: reviews.total_pages,
+      totalResults: reviews.total_results,
+      results: reviews.results.map((review) => ({
+        id: review.id,
+        author:
+          review.author_details.name ||
+          review.author_details.username ||
+          review.author,
+        avatarPath: review.author_details.avatar_path,
+        rating: review.author_details.rating,
+        content: review.content,
+        createdAt: review.created_at,
+        url: review.url,
+      })),
+    });
+  } catch (e) {
+    logger.debug('Something went wrong retrieving movie reviews', {
+      label: 'API',
+      errorMessage: e.message,
+      movieId: req.params.id,
+    });
+    return next({
+      status: 500,
+      message: 'Unable to retrieve movie reviews.',
+    });
+  }
+});
+
 movieRoutes.get('/:id/similar', async (req, res, next) => {
   const tmdb = new TheMovieDb();
 

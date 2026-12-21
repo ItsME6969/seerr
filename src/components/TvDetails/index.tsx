@@ -21,6 +21,7 @@ import ExternalLinkBlock from '@app/components/ExternalLinkBlock';
 import IssueModal from '@app/components/IssueModal';
 import ManageSlideOver from '@app/components/ManageSlideOver';
 import MediaSlider from '@app/components/MediaSlider';
+import MovieReviews from '@app/components/MovieDetails/MovieReviews';
 import PersonCard from '@app/components/PersonCard';
 import RequestButton from '@app/components/RequestButton';
 import RequestModal from '@app/components/RequestModal';
@@ -1288,12 +1289,7 @@ const TvDetails = ({ tv }: TvDetailsProps) => {
                             className={`mr-1.5 text-xs leading-5 flag:${c.iso_3166_1}`}
                           />
                         )}
-                        <span>
-                          {intl.formatDisplayName(c.iso_3166_1, {
-                            type: 'region',
-                            fallback: 'none',
-                          }) ?? c.name}
-                        </span>
+                        <span>{c.name}</span>
                       </span>
                     );
                   })}
@@ -1395,6 +1391,7 @@ const TvDetails = ({ tv }: TvDetailsProps) => {
           />
         </>
       )}
+      <MovieReviews mediaId={data.id} mediaType="tv" />
       <MediaSlider
         sliderKey="recommendations"
         title={intl.formatMessage(messages.recommendations)}

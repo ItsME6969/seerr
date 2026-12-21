@@ -15,6 +15,7 @@ import type {
   TmdbKeywordSearchResponse,
   TmdbLanguage,
   TmdbMovieDetails,
+  TmdbMovieReviewsResponse,
   TmdbNetwork,
   TmdbPersonCombinedCredits,
   TmdbPersonDetails,
@@ -607,6 +608,30 @@ class TheMovieDb extends ExternalAPI implements TvShowProvider {
     }
   }
 
+  public async getMovieReviews({
+    movieId,
+    page = 1,
+    language = this.locale,
+  }: {
+    movieId: number;
+    page?: number;
+    language?: string;
+  }): Promise<TmdbMovieReviewsResponse> {
+    try {
+      return await this.get<TmdbMovieReviewsResponse>(
+        `/movie/${movieId}/reviews`,
+        {
+          params: { page, language },
+        },
+        21600
+      );
+    } catch (e) {
+      throw new Error(`[TMDB] Failed to fetch movie reviews: ${e.message}`, {
+        cause: e,
+      });
+    }
+  }
+
   public async getMovieSimilar({
     movieId,
     page = 1,
@@ -713,6 +738,30 @@ class TheMovieDb extends ExternalAPI implements TvShowProvider {
       return data;
     } catch (e) {
       throw new Error(`[TMDB] Failed to fetch TV similar: ${e.message}`, {
+        cause: e,
+      });
+    }
+  }
+
+  public async getTvReviews({
+    tvId,
+    page = 1,
+    language = this.locale,
+  }: {
+    tvId: number;
+    page?: number;
+    language?: string;
+  }): Promise<TmdbMovieReviewsResponse> {
+    try {
+      return await this.get<TmdbMovieReviewsResponse>(
+        `/tv/${tvId}/reviews`,
+        {
+          params: { page, language },
+        },
+        21600
+      );
+    } catch (e) {
+      throw new Error(`[TMDB] Failed to fetch TV reviews: ${e.message}`, {
         cause: e,
       });
     }
