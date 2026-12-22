@@ -6405,6 +6405,20 @@ paths:
           schema:
             type: string
             example: en
+        - in: query
+          name: sortBy
+          description: TMDB TV sort order
+          schema:
+            type: string
+            enum:
+              - popularity.desc
+              - popularity.asc
+              - first_air_date.desc
+              - first_air_date.asc
+              - vote_average.desc
+              - vote_average.asc
+              - original_name.asc
+              - original_name.desc
       responses:
         '200':
           description: Results

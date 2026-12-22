@@ -857,12 +857,37 @@ discoverRoutes.get<{ networkId: string }>(
     const tmdb = new TheMovieDb();
 
     try {
+      const query = TvApiQuerySchema.parse(req.query);
       const network = await tmdb.getNetwork(Number(req.params.networkId));
 
       const data = await tmdb.getDiscoverTv({
-        page: Number(req.query.page),
-        language: (req.query.language as string) ?? req.locale,
+        page: Number(query.page),
+        sortBy: query.sortBy,
+        language: req.locale ?? query.language,
         network: Number(req.params.networkId),
+        studio: query.studio,
+        firstAirDateLte: query.firstAirDateLte
+          ? new Date(query.firstAirDateLte).toISOString().split('T')[0]
+          : undefined,
+        firstAirDateGte: query.firstAirDateGte
+          ? new Date(query.firstAirDateGte).toISOString().split('T')[0]
+          : undefined,
+        originalLanguage: query.language,
+        keywords: query.keywords,
+        excludeKeywords: query.excludeKeywords,
+        withRuntimeGte: query.withRuntimeGte,
+        withRuntimeLte: query.withRuntimeLte,
+        voteAverageGte: query.voteAverageGte,
+        voteAverageLte: query.voteAverageLte,
+        voteCountGte: query.voteCountGte,
+        voteCountLte: query.voteCountLte,
+        watchProviders: query.watchProviders,
+        watchRegion: query.watchRegion,
+        withStatus: query.status,
+        certification: query.certification,
+        certificationGte: query.certificationGte,
+        certificationLte: query.certificationLte,
+        certificationCountry: query.certificationCountry,
       });
 
       const media = await Media.getRelatedMedia(
