@@ -135,7 +135,16 @@ const CoreApp: Omit<NextAppComponentType, 'origGetInitialProps'> = ({
     loadLocaleData(currentLocale).then(setMessages);
   }, [currentLocale]);
 
-  const { hasPermission } = useUser();
+  const { hasPermission, user: currentUser } = useUser();
+
+  useEffect(() => {
+    const density =
+      currentUser?.settings?.displayDensity === 'compact'
+        ? 'compact'
+        : 'comfortable';
+
+    document.documentElement.dataset.uiDensity = density;
+  }, [currentUser?.settings?.displayDensity]);
 
   useEffect(() => {
     const requestsCount = async () => {

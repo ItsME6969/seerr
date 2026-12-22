@@ -7,6 +7,7 @@ export interface UserSettingsGeneralResponse {
   discoverRegion?: string;
   streamingRegion?: string;
   originalLanguage?: string;
+  displayDensity?: 'comfortable' | 'compact';
   movieQuotaLimit?: number;
   movieQuotaDays?: number;
   tvQuotaLimit?: number;

@@ -61,6 +61,11 @@ const messages = defineMessages(
     enableOverride: 'Override Global Limit',
     applanguage: 'Display Language',
     languageDefault: 'Default ({language})',
+    displayDensity: 'Desktop UI Density',
+    displayDensityTip:
+      'Choose the amount of content shown on desktop screens. Mobile layout is unchanged.',
+    densityComfortable: 'Comfortable',
+    densityCompact: 'Compact',
     validationemailrequired: 'Email required',
     validationemailformat: 'Valid email required',
     plexwatchlistsyncmovies: 'Auto-Request Movies',
@@ -86,7 +91,11 @@ const UserGeneralSettings = () => {
   } = useUser({
     id: Number(router.query.userId),
   });
-  const { user: currentUser, hasPermission: currentHasPermission } = useUser();
+  const {
+    user: currentUser,
+    hasPermission: currentHasPermission,
+    revalidate: revalidateCurrentUser,
+  } = useUser();
   const { currentSettings } = useSettings();
   const {
     data,
@@ -152,6 +161,7 @@ const UserGeneralSettings = () => {
           displayName: data?.username !== user?.email ? data?.username : '',
           email: data?.email?.includes('@') ? data.email : '',
           locale: data?.locale,
+          displayDensity: data?.displayDensity ?? 'comfortable',
           discoverRegion: data?.discoverRegion,
           streamingRegion: data?.streamingRegion,
           originalLanguage: data?.originalLanguage,
@@ -171,6 +181,7 @@ const UserGeneralSettings = () => {
               email:
                 values.email || user?.jellyfinUsername || user?.plexUsername,
               locale: values.locale,
+              displayDensity: values.displayDensity,
               discoverRegion: values.discoverRegion,
               streamingRegion: values.streamingRegion,
               originalLanguage: values.originalLanguage,
@@ -224,6 +235,9 @@ const UserGeneralSettings = () => {
           } finally {
             revalidate();
             revalidateUser();
+            if (currentUser?.id === user?.id) {
+              revalidateCurrentUser();
+            }
           }
         }}
       >
@@ -358,6 +372,30 @@ const UserGeneralSettings = () => {
                           {availableLanguages[key].display}
                         </option>
                       ))}
+                    </Field>
+                  </div>
+                </div>
+              </div>
+              <div className="form-row">
+                <label htmlFor="displayDensity" className="text-label">
+                  <span>{intl.formatMessage(messages.displayDensity)}</span>
+                  <span className="label-tip">
+                    {intl.formatMessage(messages.displayDensityTip)}
+                  </span>
+                </label>
+                <div className="form-input-area">
+                  <div className="form-input-field">
+                    <Field
+                      as="select"
+                      id="displayDensity"
+                      name="displayDensity"
+                    >
+                      <option value="comfortable">
+                        {intl.formatMessage(messages.densityComfortable)}
+                      </option>
+                      <option value="compact">
+                        {intl.formatMessage(messages.densityCompact)}
+                      </option>
                     </Field>
                   </div>
                 </div>

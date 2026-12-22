@@ -32,6 +32,7 @@ export interface UserSettings {
   discoverRegion?: string;
   streamingRegion?: string;
   originalLanguage?: string;
+  displayDensity?: 'comfortable' | 'compact';
   locale?: string;
   notificationTypes: Partial<NotificationAgentTypes>;
   watchlistSyncMovies?: boolean;

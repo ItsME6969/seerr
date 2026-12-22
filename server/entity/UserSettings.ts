@@ -52,6 +52,9 @@ export class UserSettings {
   @Column({ nullable: true })
   public originalLanguage?: string;
 
+  @Column({ default: 'comfortable' })
+  public displayDensity?: 'comfortable' | 'compact';
+
   @Column({ nullable: true })
   public pgpKey?: string;
 

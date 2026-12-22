@@ -59,6 +59,7 @@ authRoutes.get('/me', isAuthenticated(), async (req, res) => {
       discoverRegion: user.settings.discoverRegion,
       streamingRegion: user.settings.streamingRegion,
       originalLanguage: user.settings.originalLanguage,
+      displayDensity: user.settings.displayDensity,
       notificationTypes: user.settings.notificationTypes,
       watchlistSyncMovies: user.settings.watchlistSyncMovies,
       watchlistSyncTv: user.settings.watchlistSyncTv,

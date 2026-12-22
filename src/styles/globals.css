@@ -2,6 +2,13 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Compact density mirrors an 80% desktop browser zoom without affecting mobile. */
+@media (min-width: 768px) {
+  html[data-ui-density='compact'] {
+    zoom: 0.8;
+  }
+}
+
 @layer base {
   html {
     min-height: calc(100% + env(safe-area-inset-top));
