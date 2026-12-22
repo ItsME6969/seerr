@@ -209,7 +209,12 @@ export const startJobs = (): void => {
       logger.debug('Starting scheduled job: Download Sync', {
         label: 'Jobs',
       });
-      downloadTracker.updateDownloads();
+      downloadTracker.updateDownloads().catch((e) => {
+        logger.error('Download sync failed', {
+          label: 'Download Sync',
+          errorMessage: e.message,
+        });
+      });
     }),
   });
 

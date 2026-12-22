@@ -27,6 +27,7 @@ export interface DownloadingItem {
 class DownloadTracker {
   private radarrServers: Record<number, DownloadingItem[]> = {};
   private sonarrServers: Record<number, DownloadingItem[]> = {};
+  private updatePromise?: Promise<void>;
 
   public getMovieProgress(
     serverId: number,
@@ -59,9 +60,21 @@ class DownloadTracker {
     this.sonarrServers = {};
   }
 
-  public updateDownloads() {
-    this.updateRadarrDownloads();
-    this.updateSonarrDownloads();
+  public async updateDownloads(): Promise<void> {
+    if (this.updatePromise) {
+      return this.updatePromise;
+    }
+
+    this.updatePromise = Promise.all([
+      this.updateRadarrDownloads(),
+      this.updateSonarrDownloads(),
+    ])
+      .then(() => undefined)
+      .finally(() => {
+        this.updatePromise = undefined;
+      });
+
+    return this.updatePromise;
   }
 
   private async updateRadarrDownloads() {
@@ -77,7 +90,7 @@ class DownloadTracker {
     });
 
     // Load downloads from Radarr servers
-    Promise.all(
+    await Promise.all(
       filteredServers.map(async (server) => {
         if (server.syncEnabled) {
           const radarr = new RadarrAPI({
@@ -155,7 +168,7 @@ class DownloadTracker {
     });
 
     // Load downloads from Sonarr servers
-    Promise.all(
+    await Promise.all(
       filteredServers.map(async (server) => {
         if (server.syncEnabled) {
           const sonarr = new SonarrAPI({

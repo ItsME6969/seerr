@@ -17,22 +17,23 @@ movieRoutes.get('/:id', async (req, res, next) => {
   const tmdb = new TheMovieDb();
 
   try {
-    const tmdbMovie = await tmdb.getMovie({
-      movieId: Number(req.params.id),
-      language: (req.query.language as string) ?? req.locale,
-    });
-
-    const media = await Media.getMedia(tmdbMovie.id, MediaType.MOVIE);
-
-    const onUserWatchlist = await getRepository(Watchlist).exist({
-      where: {
-        tmdbId: Number(req.params.id),
-        mediaType: MediaType.MOVIE,
-        requestedBy: {
-          id: req.user?.id,
+    const movieId = Number(req.params.id);
+    const [tmdbMovie, media, onUserWatchlist] = await Promise.all([
+      tmdb.getMovie({
+        movieId,
+        language: (req.query.language as string) ?? req.locale,
+      }),
+      Media.getMedia(movieId, MediaType.MOVIE),
+      getRepository(Watchlist).exist({
+        where: {
+          tmdbId: movieId,
+          mediaType: MediaType.MOVIE,
+          requestedBy: {
+            id: req.user?.id,
+          },
         },
-      },
-    });
+      }),
+    ]);
 
     const data = mapMovieDetails(
       tmdbMovie,

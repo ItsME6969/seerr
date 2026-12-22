@@ -44,7 +44,7 @@ const MediaSlider = ({
 }: MediaSliderProps) => {
   const settings = useSettings();
   const { hasPermission } = useUser();
-  const { data, error, setSize, size } = useSWRInfinite<MixedResult>(
+  const { data, error } = useSWRInfinite<MixedResult>(
     (pageIndex: number, previousPageData: MixedResult | null) => {
       if (previousPageData && pageIndex + 1 > previousPageData.totalPages) {
         return null;
@@ -55,8 +55,13 @@ const MediaSlider = ({
       }`;
     },
     {
-      initialSize: 2,
+      // One page is enough to paint the visible slider. Fetching two pages for
+      // every slider made the Discover page issue dozens of TMDB requests on
+      // its initial render.
+      initialSize: 1,
       revalidateFirstPage: false,
+      revalidateOnFocus: false,
+      dedupingInterval: 30000,
     }
   );
 
@@ -93,20 +98,12 @@ const MediaSlider = ({
   }
 
   useEffect(() => {
-    if (
-      titles.length < 24 &&
-      size < 5 &&
-      (data?.[0]?.totalResults ?? 0) > size * 20
-    ) {
-      setSize(size + 1);
-    }
-
     if (onNewTitles) {
       // We aren't reporting all titles. We just want to know if there are any titles
       // at all for our purposes.
       onNewTitles(titles.length);
     }
-  }, [titles, setSize, size, data, onNewTitles]);
+  }, [titles, data, onNewTitles]);
 
   if (hideWhenEmpty && (data?.[0].results ?? []).length === 0) {
     return null;

@@ -96,23 +96,26 @@ class WatchlistSync {
         )
         .map((r) => `${r.media.mediaType}:${r.media.tmdbId}`)
     );
+    const availableMediaKeys = new Set(
+      mediaItems
+        .filter(
+          (media) =>
+            media.status === MediaStatus.BLOCKLISTED ||
+            (media.mediaType === MediaType.MOVIE &&
+              media.status !== MediaStatus.UNKNOWN &&
+              media.status !== MediaStatus.DELETED) ||
+            (media.mediaType === MediaType.TV &&
+              media.status === MediaStatus.AVAILABLE)
+        )
+        .map((media) => `${media.mediaType}:${media.tmdbId}`)
+    );
 
     const unavailableItems = response.items.filter((i) => {
       const itemMediaType = i.type === 'show' ? MediaType.TV : MediaType.MOVIE;
+      const mediaKey = `${itemMediaType}:${i.tmdbId}`;
 
       return (
-        !autoRequestedTmdbIds.has(`${itemMediaType}:${i.tmdbId}`) &&
-        !mediaItems.find(
-          (m) =>
-            m.tmdbId === i.tmdbId &&
-            m.mediaType === itemMediaType &&
-            (m.status === MediaStatus.BLOCKLISTED ||
-              (itemMediaType === MediaType.MOVIE &&
-                m.status !== MediaStatus.UNKNOWN &&
-                m.status !== MediaStatus.DELETED) ||
-              (itemMediaType === MediaType.TV &&
-                m.status === MediaStatus.AVAILABLE))
-        )
+        !autoRequestedTmdbIds.has(mediaKey) && !availableMediaKeys.has(mediaKey)
       );
     });
 

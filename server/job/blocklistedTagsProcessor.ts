@@ -6,7 +6,7 @@ import type {
   TmdbSearchMovieResponse,
   TmdbSearchTvResponse,
 } from '@server/api/themoviedb/interfaces';
-import { MediaType } from '@server/constants/media';
+import { MediaStatus, MediaType } from '@server/constants/media';
 import dataSource from '@server/datasource';
 import { Blocklist } from '@server/entity/Blocklist';
 import Media from '@server/entity/Media';
@@ -17,7 +17,7 @@ import type {
 import { getSettings } from '@server/lib/settings';
 import logger from '@server/logger';
 import { createTmdbWithBlocklistSettings } from '@server/routes/discover';
-import type { EntityManager } from 'typeorm';
+import { In, type EntityManager } from 'typeorm';
 
 const TMDB_API_DELAY_MS = 250;
 class AbortTransaction extends Error {}
@@ -195,11 +195,26 @@ class BlocklistedTagProcessor implements RunnableScanner<StatusBase> {
     em: EntityManager
   ) {
     const blocklistRepository = em.getRepository(Blocklist);
+    const uniqueResults = [
+      ...new Map(response.results.map((entry) => [entry.id, entry])).values(),
+    ];
+    if (uniqueResults.length === 0) {
+      return;
+    }
+    const existingEntries = await blocklistRepository.find({
+      where: {
+        tmdbId: In(uniqueResults.map((entry) => entry.id)),
+        mediaType,
+      },
+    });
+    const entriesByTmdbId = new Map(
+      existingEntries.map((entry) => [entry.tmdbId, entry])
+    );
+    const entriesToUpdate: Blocklist[] = [];
+    const entriesToCreate: typeof uniqueResults = [];
 
-    for (const entry of response.results) {
-      const blocklistEntry = await blocklistRepository.findOne({
-        where: { tmdbId: entry.id, mediaType },
-      });
+    for (const entry of uniqueResults) {
+      const blocklistEntry = entriesByTmdbId.get(entry.id);
 
       if (blocklistEntry) {
         // Don't mark manual blocklists with tags
@@ -208,24 +223,56 @@ class BlocklistedTagProcessor implements RunnableScanner<StatusBase> {
           blocklistEntry.blocklistedTags &&
           !blocklistEntry.blocklistedTags.includes(`,${keywordId},`)
         ) {
-          await blocklistRepository.update(blocklistEntry.id, {
-            blocklistedTags: `${blocklistEntry.blocklistedTags}${keywordId},`,
-          });
+          blocklistEntry.blocklistedTags = `${blocklistEntry.blocklistedTags}${keywordId},`;
+          entriesToUpdate.push(blocklistEntry);
         }
       } else {
-        // Media wasn't previously blocklisted, add it to the blocklist
-        await Blocklist.addToBlocklist(
-          {
-            blocklistRequest: {
-              mediaType,
-              title: 'title' in entry ? entry.title : entry.name,
-              tmdbId: entry.id,
-              blocklistedTags: `,${keywordId},`,
-            },
-          },
-          em
-        );
+        entriesToCreate.push(entry);
       }
+    }
+
+    if (entriesToUpdate.length > 0) {
+      await blocklistRepository.save(entriesToUpdate, { chunk: 100 });
+    }
+
+    if (entriesToCreate.length > 0) {
+      const mediaRepository = em.getRepository(Media);
+      const newBlocklists = entriesToCreate.map(
+        (entry) =>
+          new Blocklist({
+            mediaType,
+            title: 'title' in entry ? entry.title : entry.name,
+            tmdbId: entry.id,
+            blocklistedTags: `,${keywordId},`,
+          })
+      );
+      const savedBlocklists = await blocklistRepository.save(newBlocklists, {
+        chunk: 100,
+      });
+      const existingMedia = await mediaRepository.find({
+        where: {
+          tmdbId: In(entriesToCreate.map((entry) => entry.id)),
+          mediaType,
+        },
+      });
+      const mediaByTmdbId = new Map(
+        existingMedia.map((media) => [media.tmdbId, media])
+      );
+      const mediaToSave = savedBlocklists.map((blocklist) => {
+        const media =
+          mediaByTmdbId.get(blocklist.tmdbId) ??
+          new Media({
+            tmdbId: blocklist.tmdbId,
+            mediaType,
+          });
+
+        media.status = MediaStatus.BLOCKLISTED;
+        media.status4k = MediaStatus.BLOCKLISTED;
+        media.blocklist = Promise.resolve(blocklist);
+        return media;
+      });
+
+      await mediaRepository.save(mediaToSave, { chunk: 100 });
     }
   }
 

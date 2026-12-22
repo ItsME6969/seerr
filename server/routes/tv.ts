@@ -30,17 +30,18 @@ tvRoutes.get('/:id', async (req, res, next) => {
       tvId: Number(req.params.id),
       language: (req.query.language as string) ?? req.locale,
     });
-    const media = await Media.getMedia(tv.id, MediaType.TV);
-
-    const onUserWatchlist = await getRepository(Watchlist).exist({
-      where: {
-        tmdbId: Number(req.params.id),
-        mediaType: MediaType.TV,
-        requestedBy: {
-          id: req.user?.id,
+    const [media, onUserWatchlist] = await Promise.all([
+      Media.getMedia(tv.id, MediaType.TV),
+      getRepository(Watchlist).exist({
+        where: {
+          tmdbId: Number(req.params.id),
+          mediaType: MediaType.TV,
+          requestedBy: {
+            id: req.user?.id,
+          },
         },
-      },
-    });
+      }),
+    ]);
 
     const data = mapTvDetails(tv, media?.filter(req.user), onUserWatchlist);
 

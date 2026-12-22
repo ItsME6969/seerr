@@ -98,7 +98,9 @@ const useDiscover = <
       return `${endpoint}?${finalQueryString}`;
     },
     {
-      initialSize: 3,
+      // Load the first page for the initial render. Additional pages are
+      // fetched by the existing scroll/load-more controls.
+      initialSize: 1,
       revalidateFirstPage: false,
       dedupingInterval: 30000,
       revalidateOnFocus: false,

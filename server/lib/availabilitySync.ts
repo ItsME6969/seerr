@@ -149,14 +149,19 @@ class AvailabilitySync {
           //   await this.mediaExistsInJellyfin(media, false);
           // }
 
-          const existsInRadarr = await this.mediaExistsInRadarr(media, false);
-          const existsInRadarr4k = await this.mediaExistsInRadarr(media, true);
+          const [existsInRadarr, existsInRadarr4k] = await Promise.all([
+            this.mediaExistsInRadarr(media, false),
+            this.mediaExistsInRadarr(media, true),
+          ]);
 
           // plex
           if (mediaServerType === MediaServerType.PLEX) {
-            const { existsInPlex } = await this.mediaExistsInPlex(media, false);
-            const { existsInPlex: existsInPlex4k } =
-              await this.mediaExistsInPlex(media, true);
+            const [standardPlex, fourKPlex] = await Promise.all([
+              this.mediaExistsInPlex(media, false),
+              this.mediaExistsInPlex(media, true),
+            ]);
+            const { existsInPlex } = standardPlex;
+            const { existsInPlex: existsInPlex4k } = fourKPlex;
 
             if (existsInPlex || existsInRadarr) {
               movieExists = true;
@@ -184,12 +189,12 @@ class AvailabilitySync {
             mediaServerType === MediaServerType.JELLYFIN ||
             mediaServerType === MediaServerType.EMBY
           ) {
-            const { existsInJellyfin } = await this.mediaExistsInJellyfin(
-              media,
-              false
-            );
-            const { existsInJellyfin: existsInJellyfin4k } =
-              await this.mediaExistsInJellyfin(media, true);
+            const [standardJellyfin, fourKJellyfin] = await Promise.all([
+              this.mediaExistsInJellyfin(media, false),
+              this.mediaExistsInJellyfin(media, true),
+            ]);
+            const { existsInJellyfin } = standardJellyfin;
+            const { existsInJellyfin: existsInJellyfin4k } = fourKJellyfin;
 
             if (existsInJellyfin || existsInRadarr) {
               movieExists = true;

@@ -217,14 +217,15 @@ class SonarrScanner
 
       const settings = getSettings();
 
+      const sonarrSeasons = new Map(
+        sonarrSeries.seasons.map((season) => [season.seasonNumber, season])
+      );
       const filteredSeasons = tvShow.seasons
         .filter(
           (sn) => settings.main.enableSpecialEpisodes || sn.season_number !== 0
         )
         .map((season) => {
-          const sonarrSeason = sonarrSeries.seasons.find(
-            (s) => s.seasonNumber === season.season_number
-          );
+          const sonarrSeason = sonarrSeasons.get(season.season_number);
           if (!sonarrSeason) {
             return {
               seasonNumber: season.season_number,

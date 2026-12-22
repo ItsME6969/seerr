@@ -165,7 +165,7 @@ class PlexScanner
   private async paginateLibrary(
     library: Library,
     { start = 0, sessionId }: { start?: number; sessionId: string }
-  ) {
+  ): Promise<void> {
     if (!this.running) {
       throw new Error('Sync was aborted.');
     }
@@ -186,26 +186,19 @@ class PlexScanner
       return;
     }
 
-    await Promise.all(
-      response.items.map(async (item) => {
-        await this.processItem(item);
-      })
-    );
+    await this.processItems(this.processItem.bind(this), response.items);
 
     if (response.items.length < this.protectedBundleSize) {
       return;
     }
 
-    await new Promise<void>((resolve, reject) =>
-      setTimeout(() => {
-        this.paginateLibrary(library, {
-          start: start + this.protectedBundleSize,
-          sessionId,
-        })
-          .then(() => resolve())
-          .catch((e) => reject(new Error(e.message)));
-      }, this.protectedUpdateRate)
+    await new Promise<void>((resolve) =>
+      setTimeout(resolve, this.protectedUpdateRate)
     );
+    return this.paginateLibrary(library, {
+      start: start + this.protectedBundleSize,
+      sessionId,
+    });
   }
 
   private async processItem(plexitem: PlexLibraryItem) {
@@ -338,45 +331,48 @@ class PlexScanner
       ? seasons
       : seasons.filter((sn) => sn.season_number !== 0);
 
-    for (const season of filteredSeasons) {
-      const matchedPlexSeason = metadata.Children?.Metadata.find(
-        (md) => Number(md.index) === season.season_number
-      );
+    const plexSeasons = new Map(
+      (metadata.Children?.Metadata ?? []).map((md) => [Number(md.index), md])
+    );
+    const seasonResults = await Promise.all(
+      filteredSeasons.map(async (season) => {
+        const matchedPlexSeason = plexSeasons.get(season.season_number);
+        if (!matchedPlexSeason) {
+          return {
+            seasonNumber: season.season_number,
+            episodes: 0,
+            episodes4k: 0,
+            totalEpisodes: season.episode_count,
+          };
+        }
 
-      if (matchedPlexSeason) {
-        // If we have a matched Plex season, get its children metadata so we can check details
+        // Season lookups are independent; fetch them concurrently for large libraries.
         const episodes = await this.plexClient.getChildrenMetadata(
           matchedPlexSeason.ratingKey
         );
-        // Total episodes that are in standard definition (not 4k)
-        const totalStandard = episodes.filter((episode) =>
-          !this.enable4kShow
-            ? true
-            : episode.Media.some((media) => media.videoResolution !== '4k')
-        ).length;
+        let totalStandard = 0;
+        let total4k = 0;
+        for (const episode of episodes) {
+          const has4k = episode.Media.some(
+            (media) => media.videoResolution === '4k'
+          );
+          if (!this.enable4kShow || !has4k) {
+            totalStandard++;
+          }
+          if (this.enable4kShow && has4k) {
+            total4k++;
+          }
+        }
 
-        // Total episodes that are in 4k
-        const total4k = this.enable4kShow
-          ? episodes.filter((episode) =>
-              episode.Media.some((media) => media.videoResolution === '4k')
-            ).length
-          : 0;
-
-        processableSeasons.push({
+        return {
           seasonNumber: season.season_number,
           episodes: totalStandard,
           episodes4k: total4k,
           totalEpisodes: season.episode_count,
-        });
-      } else {
-        processableSeasons.push({
-          seasonNumber: season.season_number,
-          episodes: 0,
-          episodes4k: 0,
-          totalEpisodes: season.episode_count,
-        });
-      }
-    }
+        };
+      })
+    );
+    processableSeasons.push(...seasonResults);
 
     await this.processShow(
       mediaIds.tmdbId,

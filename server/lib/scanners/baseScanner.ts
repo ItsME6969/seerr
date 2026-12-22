@@ -85,6 +85,9 @@ class BaseScanner<T> {
       scannedSeasons: ProcessableSeason[];
     }
   >();
+  private mediaCache = new Map<string, Media | null>();
+  private pendingMediaSaves = new Map<string, Media>();
+  private batchingMediaSaves = false;
   readonly asyncLock = new AsyncLock();
   readonly tmdb = new TheMovieDb();
 
@@ -104,13 +107,49 @@ class BaseScanner<T> {
   }
 
   private async getExisting(tmdbId: number, mediaType: MediaType) {
+    const cacheKey = `${mediaType}:${tmdbId}`;
+    if (this.mediaCache.has(cacheKey)) {
+      return this.mediaCache.get(cacheKey);
+    }
+
     const mediaRepository = getRepository(Media);
 
     const existing = await mediaRepository.findOne({
       where: { tmdbId: tmdbId, mediaType },
     });
 
-    return existing;
+    this.mediaCache.set(cacheKey, existing ?? null);
+    return existing ?? null;
+  }
+
+  private async saveScannedMedia(media: Media): Promise<void> {
+    const mediaRepository = getRepository(Media);
+    const cacheKey = `${media.mediaType}:${media.tmdbId}`;
+
+    // New rows need their generated ID immediately for status-reset tracking.
+    if (!media.id) {
+      await mediaRepository.save(media);
+      this.mediaCache.set(cacheKey, media);
+      return;
+    }
+
+    if (!this.batchingMediaSaves) {
+      await mediaRepository.save(media);
+      return;
+    }
+
+    this.mediaCache.set(cacheKey, media);
+    this.pendingMediaSaves.set(cacheKey, media);
+  }
+
+  private async flushScannedMedia(): Promise<void> {
+    if (this.pendingMediaSaves.size === 0) {
+      return;
+    }
+
+    const pending = [...this.pendingMediaSaves.values()];
+    this.pendingMediaSaves.clear();
+    await getRepository(Media).save(pending, { chunk: 50 });
   }
 
   protected async processMovie(
@@ -229,7 +268,7 @@ class BaseScanner<T> {
         }
 
         if (changedExisting) {
-          await mediaRepository.save(existing);
+          await this.saveScannedMedia(existing);
           this.log(
             `Media for ${title} exists. Changes were detected and the title will be updated.`,
             'info'
@@ -540,7 +579,7 @@ class BaseScanner<T> {
 
         media.status = this.rollUpShowStatus(media, seasons, false);
         media.status4k = this.rollUpShowStatus(media, seasons, true);
-        await mediaRepository.save(media);
+        await this.saveScannedMedia(media);
         this.log(`Updating existing title: ${title}`);
 
         if (
@@ -930,6 +969,9 @@ class BaseScanner<T> {
     this.sessionId = sessionId;
     this.statusResetCandidates.clear();
     this.seasonResetCandidates.clear();
+    this.mediaCache.clear();
+    this.pendingMediaSaves.clear();
+    this.batchingMediaSaves = false;
 
     this.log('Scan starting', 'info', { sessionId });
 
@@ -979,8 +1021,6 @@ class BaseScanner<T> {
       sessionId?: string;
     } = {}
   ): Promise<void> {
-    const slicedItems = this.items.slice(start, end);
-
     if (!this.running) {
       throw new Error('Sync was aborted.');
     }
@@ -990,32 +1030,39 @@ class BaseScanner<T> {
     }
 
     if (start < this.items.length) {
+      const slicedItems = this.items.slice(start, end);
       this.progress = start;
       await this.processItems(processFn, slicedItems);
 
-      await new Promise<void>((resolve, reject) =>
-        setTimeout(() => {
-          this.loop(processFn, {
-            start: start + this.bundleSize,
-            end: end + this.bundleSize,
-            sessionId,
-          })
-            .then(() => resolve())
-            .catch((e) => reject(new Error(e.message)));
-        }, this.updateRate)
-      );
+      const nextStart = start + this.bundleSize;
+      if (nextStart < this.items.length) {
+        await new Promise<void>((resolve) =>
+          setTimeout(resolve, this.updateRate)
+        );
+        return this.loop(processFn, {
+          start: nextStart,
+          end: end + this.bundleSize,
+          sessionId,
+        });
+      }
     }
   }
 
-  private async processItems(
+  protected async processItems(
     processFn: (items: T) => Promise<void>,
     items: T[]
   ) {
-    await Promise.all(
-      items.map(async (item) => {
-        await processFn(item);
-      })
-    );
+    this.batchingMediaSaves = true;
+    try {
+      await Promise.all(
+        items.map(async (item) => {
+          await processFn(item);
+        })
+      );
+    } finally {
+      this.batchingMediaSaves = false;
+      await this.flushScannedMedia();
+    }
   }
 
   protected log(
