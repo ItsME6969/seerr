@@ -2,7 +2,6 @@ import PersonCard from '@app/components/PersonCard';
 import TitleCard from '@app/components/TitleCard';
 import TmdbTitleCard from '@app/components/TitleCard/TmdbTitleCard';
 import { Permission, useUser } from '@app/hooks/useUser';
-import useVerticalScroll from '@app/hooks/useVerticalScroll';
 import globalMessages from '@app/i18n/globalMessages';
 import { MediaStatus } from '@server/constants/media';
 import type { WatchlistItem } from '@server/interfaces/api/discoverInterfaces';
@@ -12,6 +11,7 @@ import type {
   PersonResult,
   TvResult,
 } from '@server/models/Search';
+import { useEffect, useRef } from 'react';
 import { useIntl } from 'react-intl';
 
 type ListViewProps = {
@@ -37,7 +37,28 @@ const ListView = ({
 }: ListViewProps) => {
   const intl = useIntl();
   const { hasPermission } = useUser();
-  useVerticalScroll(onScrollBottom, !isLoading && !isEmpty && !isReachingEnd);
+  const loadMoreRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const loadMoreElement = loadMoreRef.current;
+
+    if (!loadMoreElement) {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && !isLoading && !isEmpty && !isReachingEnd) {
+          onScrollBottom();
+        }
+      },
+      { rootMargin: '200px' }
+    );
+
+    observer.observe(loadMoreElement);
+
+    return () => observer.disconnect();
+  }, [isEmpty, isLoading, isReachingEnd, onScrollBottom]);
 
   const blocklistVisibility = hasPermission(
     [Permission.MANAGE_BLOCKLIST, Permission.VIEW_BLOCKLIST],
@@ -158,6 +179,7 @@ const ListView = ({
             </li>
           ))}
       </ul>
+      <div ref={loadMoreRef} className="h-px" aria-hidden="true" />
     </>
   );
 };
