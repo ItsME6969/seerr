@@ -12,6 +12,7 @@ import {
   BuildingOffice2Icon,
   FilmIcon,
   GlobeAltIcon,
+  LinkIcon,
   MapPinIcon,
   TvIcon,
 } from '@heroicons/react/24/outline';
@@ -107,7 +108,7 @@ const DiscoverMovieStudio = ({
     return (
       <>
         <PageTitle title={intl.formatMessage(globalMessages.loading)} />
-        <section className="relative mb-8 overflow-hidden rounded-2xl border border-gray-700/80 bg-gray-900/70 shadow-2xl shadow-black/20">
+        <section className="relative mb-2 mt-2 overflow-hidden rounded-2xl border border-gray-700/80 bg-gray-900/70 shadow-2xl shadow-black/20 md:mb-8 md:mt-0">
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_85%_15%,rgba(139,92,246,0.2),transparent_36%),linear-gradient(135deg,rgba(30,41,59,0.9),rgba(15,23,42,0.98))]" />
           <div className="relative grid gap-6 p-6 sm:p-8 md:grid-cols-[minmax(180px,260px)_1fr] md:items-center">
             <div className="flex h-40 items-center justify-center rounded-xl border border-white/10 bg-black/20 p-6 sm:h-48">
@@ -146,125 +147,129 @@ const DiscoverMovieStudio = ({
   return (
     <>
       <PageTitle title={title} />
-      {studio && (
-        <section className="relative mb-8 overflow-hidden rounded-2xl border border-gray-700/80 bg-gray-900/70 shadow-2xl shadow-black/20">
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_85%_15%,rgba(139,92,246,0.2),transparent_36%),linear-gradient(135deg,rgba(30,41,59,0.9),rgba(15,23,42,0.98))]" />
-          <div className="relative grid gap-6 p-6 sm:p-8 md:grid-cols-[minmax(180px,260px)_1fr] md:items-center">
-            <div className="flex h-40 items-center justify-center rounded-xl border border-white/10 bg-black/20 p-6 sm:h-48">
-              {studio.logoPath ? (
-                <CachedImage
-                  type="tmdb"
-                  src={`https://image.tmdb.org/t/p/w780${studio.logoPath}`}
-                  alt={studio.name}
-                  className="max-h-full max-w-full object-contain"
-                  width={780}
-                  height={300}
-                />
-              ) : (
-                <BuildingOffice2Icon className="h-20 w-20 text-gray-500" />
-              )}
-            </div>
-            <div className="min-w-0">
-              <div className="mb-3 flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-purple-300">
-                <span className="rounded-full bg-purple-500/15 px-3 py-1">
-                  {intl.formatMessage(messages.studio)}
-                </span>
-              </div>
-              <h1 className="text-3xl font-bold tracking-tight text-white sm:text-5xl">
-                {studio.name}
-              </h1>
-              <div className="mt-5 flex flex-wrap gap-2 text-sm text-gray-300">
-                {studio.originCountry && (
-                  <span className="inline-flex items-center gap-2 rounded-lg border border-gray-700 bg-gray-950/30 px-3 py-2">
-                    <GlobeAltIcon className="h-4 w-4 text-purple-300" />
-                    {studio.originCountry}
-                  </span>
-                )}
-                {studio.headquarters && (
-                  <span className="inline-flex items-center gap-2 rounded-lg border border-gray-700 bg-gray-950/30 px-3 py-2">
-                    <MapPinIcon className="h-4 w-4 text-purple-300" />
-                    {studio.headquarters}
-                  </span>
-                )}
-                {studio.parentCompany && (
-                  <span className="inline-flex items-center gap-2 rounded-lg border border-gray-700 bg-gray-950/30 px-3 py-2">
-                    <BuildingOffice2Icon className="h-4 w-4 text-purple-300" />
-                    {intl.formatMessage(messages.parentCompany)}:{' '}
-                    {studio.parentCompany.name}
-                  </span>
-                )}
-                <span className="inline-flex items-center gap-2 rounded-lg border border-gray-700 bg-gray-950/30 px-3 py-2">
-                  <FilmIcon className="h-4 w-4 text-purple-300" />
-                  {firstResultData?.totalResults ?? 0} {mediaLabel}
-                </span>
-                {studio.homepage && (
-                  <Link
-                    href={studio.homepage}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="rounded-lg border border-purple-400/40 bg-purple-500/10 px-3 py-2 text-purple-200 transition hover:bg-purple-500/20"
-                  >
-                    {intl.formatMessage(messages.website)} ↗
-                  </Link>
+      <div className="pt-6 md:pt-0">
+        {studio && (
+          <section className="relative mb-2 overflow-hidden rounded-2xl border border-gray-700/80 bg-gray-900/70 shadow-2xl shadow-black/20 md:mb-8">
+            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_85%_15%,rgba(139,92,246,0.2),transparent_36%),linear-gradient(135deg,rgba(30,41,59,0.9),rgba(15,23,42,0.98))]" />
+            <div className="relative grid gap-6 p-6 sm:p-8 md:grid-cols-[minmax(180px,260px)_1fr] md:items-center">
+              <div className="flex h-40 items-center justify-center rounded-xl border border-white/10 bg-black/20 p-6 sm:h-48">
+                {studio.logoPath ? (
+                  <CachedImage
+                    type="tmdb"
+                    src={`https://image.tmdb.org/t/p/w780${studio.logoPath}`}
+                    alt={studio.name}
+                    className="max-h-full max-w-full object-contain"
+                    width={780}
+                    height={300}
+                  />
+                ) : (
+                  <BuildingOffice2Icon className="h-20 w-20 text-gray-500" />
                 )}
               </div>
-              {studio.description && (
-                <p className="mt-5 max-w-4xl text-base leading-7 text-gray-300">
-                  {studio.description}
-                </p>
-              )}
+              <div className="min-w-0">
+                <div className="mb-3 flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-purple-300">
+                  <span className="rounded-full bg-purple-500/15 px-3 py-1">
+                    {intl.formatMessage(messages.studio)}
+                  </span>
+                </div>
+                <h1 className="text-3xl font-bold tracking-tight text-white sm:text-5xl">
+                  {studio.name}
+                </h1>
+                <div className="mt-5 flex flex-wrap gap-2 text-sm text-gray-300">
+                  {studio.originCountry && (
+                    <span className="inline-flex items-center gap-2 rounded-lg border border-gray-700 bg-gray-950/30 px-3 py-2">
+                      <GlobeAltIcon className="h-4 w-4 text-purple-300" />
+                      {studio.originCountry}
+                    </span>
+                  )}
+                  {studio.headquarters && (
+                    <span className="inline-flex items-center gap-2 rounded-lg border border-gray-700 bg-gray-950/30 px-3 py-2">
+                      <MapPinIcon className="h-4 w-4 text-purple-300" />
+                      {studio.headquarters}
+                    </span>
+                  )}
+                  {studio.parentCompany && (
+                    <span className="inline-flex items-center gap-2 rounded-lg border border-gray-700 bg-gray-950/30 px-3 py-2">
+                      <BuildingOffice2Icon className="h-4 w-4 text-purple-300" />
+                      {intl.formatMessage(messages.parentCompany)}:{' '}
+                      {studio.parentCompany.name}
+                    </span>
+                  )}
+                  <span className="inline-flex items-center gap-2 rounded-lg border border-gray-700 bg-gray-950/30 px-3 py-2">
+                    <FilmIcon className="h-4 w-4 text-purple-300" />
+                    {firstResultData?.totalResults ?? 0} {mediaLabel}
+                  </span>
+                  {studio.homepage && (
+                    <Link
+                      href={studio.homepage}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="rounded-lg border border-purple-400/40 bg-purple-500/10 p-2 text-purple-200 transition hover:bg-purple-500/20"
+                      aria-label={intl.formatMessage(messages.website)}
+                      title={intl.formatMessage(messages.website)}
+                    >
+                      <LinkIcon className="h-5 w-5" aria-hidden="true" />
+                    </Link>
+                  )}
+                </div>
+                {studio.description && (
+                  <p className="mt-5 max-w-4xl text-base leading-7 text-gray-300">
+                    {studio.description}
+                  </p>
+                )}
+              </div>
             </div>
-          </div>
-        </section>
-      )}
-      <div className="mb-5 mt-1 flex items-end justify-between gap-4">
-        <Header>{mediaLabel}</Header>
-        <div className="flex items-center gap-2">
-          <div className="flex">
-            <span className="inline-flex items-center rounded-l-md border border-r-0 border-gray-500 bg-gray-800 px-3 text-gray-100">
-              <BarsArrowDownIcon className="h-5 w-5" />
-            </span>
-            <select
-              className="rounded-r-only"
-              value={(router.query.sortBy as string) || 'popularity.desc'}
-              onChange={(e) => updateQueryParams('sortBy', e.target.value)}
-            >
-              {sortOptions.map(([value, message]) => (
-                <option key={value} value={value}>
-                  {intl.formatMessage(message)}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="flex overflow-hidden rounded-md border border-gray-500 text-sm">
-            <Link
-              href={`/discover/studio/${router.query.studioId}?mediaType=movie${router.query.sortBy ? `&sortBy=${router.query.sortBy}` : ''}`}
-              onMouseDown={() => setSelectedMediaType('movie')}
-              className={`px-4 py-2 ${selectedMediaType === 'movie' ? 'bg-blue-600 text-white' : 'bg-gray-800 text-gray-300 hover:bg-gray-700'}`}
-            >
-              <FilmIcon className="mr-1 inline-block h-4 w-4 align-text-bottom" />
-              Movies
-            </Link>
-            <Link
-              href={`/discover/studio/${router.query.studioId}?mediaType=tv${router.query.sortBy ? `&sortBy=${router.query.sortBy}` : ''}`}
-              onMouseDown={() => setSelectedMediaType('tv')}
-              className={`border-l border-gray-500 px-4 py-2 ${selectedMediaType === 'tv' ? 'bg-purple-600 text-white' : 'bg-gray-800 text-gray-300 hover:bg-gray-700'}`}
-            >
-              <TvIcon className="mr-1 inline-block h-4 w-4 align-text-bottom" />
-              Series
-            </Link>
+          </section>
+        )}
+        <div className="mb-5 mt-1 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+          <Header>{mediaLabel}</Header>
+          <div className="flex w-full flex-col gap-2 md:w-auto md:flex-row md:items-center">
+            <div className="order-2 flex w-full md:order-1 md:w-auto">
+              <span className="inline-flex items-center rounded-l-md border border-r-0 border-gray-500 bg-gray-800 px-3 text-gray-100">
+                <BarsArrowDownIcon className="h-5 w-5" />
+              </span>
+              <select
+                className="rounded-r-only w-full md:w-auto"
+                value={(router.query.sortBy as string) || 'popularity.desc'}
+                onChange={(e) => updateQueryParams('sortBy', e.target.value)}
+              >
+                {sortOptions.map(([value, message]) => (
+                  <option key={value} value={value}>
+                    {intl.formatMessage(message)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="order-1 flex w-fit overflow-hidden rounded-md border border-gray-500 text-sm md:order-2">
+              <Link
+                href={`/discover/studio/${router.query.studioId}?mediaType=movie${router.query.sortBy ? `&sortBy=${router.query.sortBy}` : ''}`}
+                onMouseDown={() => setSelectedMediaType('movie')}
+                className={`px-4 py-2 ${selectedMediaType === 'movie' ? 'bg-blue-600 text-white' : 'bg-gray-800 text-gray-300 hover:bg-gray-700'}`}
+              >
+                <FilmIcon className="mr-1 inline-block h-4 w-4 align-text-bottom" />
+                Movies
+              </Link>
+              <Link
+                href={`/discover/studio/${router.query.studioId}?mediaType=tv${router.query.sortBy ? `&sortBy=${router.query.sortBy}` : ''}`}
+                onMouseDown={() => setSelectedMediaType('tv')}
+                className={`border-l border-gray-500 px-4 py-2 ${selectedMediaType === 'tv' ? 'bg-purple-600 text-white' : 'bg-gray-800 text-gray-300 hover:bg-gray-700'}`}
+              >
+                <TvIcon className="mr-1 inline-block h-4 w-4 align-text-bottom" />
+                Series
+              </Link>
+            </div>
           </div>
         </div>
+        <ListView
+          items={titles}
+          isEmpty={isEmpty}
+          isLoading={
+            isLoadingInitialData || (isLoadingMore && (titles?.length ?? 0) > 0)
+          }
+          isReachingEnd={isReachingEnd}
+          onScrollBottom={fetchMore}
+        />
       </div>
-      <ListView
-        items={titles}
-        isEmpty={isEmpty}
-        isLoading={
-          isLoadingInitialData || (isLoadingMore && (titles?.length ?? 0) > 0)
-        }
-        isReachingEnd={isReachingEnd}
-        onScrollBottom={fetchMore}
-      />
     </>
   );
 };
