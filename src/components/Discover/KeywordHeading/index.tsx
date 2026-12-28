@@ -48,6 +48,10 @@ const KeywordHeading = ({ title, keywordTitle }: KeywordHeadingProps) => {
     return title;
   }
 
+  const trailingText = title.slice(keywordStart + keywordTitle.length);
+  const marqueeText =
+    trailingText === '"' ? `${keywordTitle}${trailingText}` : keywordTitle;
+
   return (
     <span className="flex min-w-0 items-center">
       <span className="text-overseerr shrink-0">
@@ -55,7 +59,7 @@ const KeywordHeading = ({ title, keywordTitle }: KeywordHeadingProps) => {
       </span>
       <span
         ref={viewportRef}
-        className="min-w-0 flex-1 overflow-hidden whitespace-nowrap"
+        className="min-w-0 flex-initial overflow-hidden whitespace-nowrap"
       >
         <span
           ref={keywordRef}
@@ -68,12 +72,12 @@ const KeywordHeading = ({ title, keywordTitle }: KeywordHeadingProps) => {
             } as CSSProperties
           }
         >
-          {keywordTitle}
+          {marqueeText}
         </span>
       </span>
-      <span className="text-overseerr shrink-0">
-        {title.slice(keywordStart + keywordTitle.length)}
-      </span>
+      {trailingText !== '"' && (
+        <span className="text-overseerr shrink-0">{trailingText}</span>
+      )}
     </span>
   );
 };

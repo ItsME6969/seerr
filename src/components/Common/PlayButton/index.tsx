@@ -66,7 +66,10 @@ const PlayButton = ({ links }: PlayButtonProps) => {
             href={link.url}
             target="_blank"
             onClick={link.onClick}
-            aria-label={link.text}
+            aria-label={
+              link.ariaLabel ??
+              (typeof link.text === 'string' ? link.text : undefined)
+            }
             className="border-purple-300/50 bg-gradient-to-br from-[#d0a1ff]/35 via-[#9369f5]/35 to-[#5365f4]/35 px-3 hover:border-purple-200/70 hover:from-[#d0a1ff]/45 hover:via-[#9369f5]/45 hover:to-[#5365f4]/45"
           />
         </Tooltip>
