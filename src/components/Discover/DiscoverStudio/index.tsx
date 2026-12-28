@@ -224,7 +224,7 @@ const DiscoverMovieStudio = ({
         <div className="mb-5 mt-1 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
           <Header>{mediaLabel}</Header>
           <div className="flex w-full flex-col gap-2 md:w-auto md:flex-row md:items-center">
-            <div className="order-2 flex w-full md:order-1 md:w-auto">
+            <div className="order-2 flex w-full md:order-2 md:w-auto">
               <span className="inline-flex items-center rounded-l-md border border-r-0 border-gray-500 bg-gray-800 px-3 text-gray-100">
                 <BarsArrowDownIcon className="h-5 w-5" />
               </span>
@@ -240,7 +240,7 @@ const DiscoverMovieStudio = ({
                 ))}
               </select>
             </div>
-            <div className="order-1 flex w-fit overflow-hidden rounded-md border border-gray-500 text-sm md:order-2">
+            <div className="order-1 flex w-fit overflow-hidden rounded-md border border-gray-500 text-sm md:order-1">
               <Link
                 href={`/discover/studio/${router.query.studioId}?mediaType=movie${router.query.sortBy ? `&sortBy=${router.query.sortBy}` : ''}`}
                 onMouseDown={() => setSelectedMediaType('movie')}
