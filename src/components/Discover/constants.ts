@@ -114,6 +114,7 @@ export const QueryFilterOptions = z.object({
   certificationGte: z.string().optional(),
   certificationLte: z.string().optional(),
   certificationCountry: z.string().optional(),
+  productionCountry: z.string().optional(),
   certificationMode: z.enum(['exact', 'range']).optional(),
 });
 
@@ -216,6 +217,10 @@ export const prepareFilterValues = (
 
   if (values.certificationCountry) {
     filterValues.certificationCountry = values.certificationCountry;
+  }
+
+  if (values.productionCountry) {
+    filterValues.productionCountry = values.productionCountry;
   }
 
   if (values.certificationMode) {

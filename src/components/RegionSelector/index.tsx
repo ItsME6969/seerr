@@ -24,6 +24,7 @@ const messages = defineMessages('components.RegionSelector', {
 interface RegionSelectorProps {
   value: string;
   name: string;
+  defaultLabel?: string;
   isUserSetting?: boolean;
   disableAll?: boolean;
   watchProviders?: boolean;
@@ -34,6 +35,7 @@ interface RegionSelectorProps {
 const RegionSelector = ({
   name,
   value,
+  defaultLabel,
   isUserSetting = false,
   disableAll = false,
   watchProviders = false,
@@ -124,7 +126,8 @@ const RegionSelector = ({
                             ? regionName(regionValue)
                             : intl.formatMessage(messages.regionDefault),
                         })
-                      : intl.formatMessage(messages.regionDefault)}
+                      : (defaultLabel ??
+                        intl.formatMessage(messages.regionDefault))}
                 </span>
                 <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2 text-gray-500">
                   <ChevronDownIcon className="h-5 w-5" />
@@ -198,7 +201,8 @@ const RegionSelector = ({
                             selected ? 'font-semibold' : 'font-normal'
                           } block truncate pl-8`}
                         >
-                          {intl.formatMessage(messages.regionDefault)}
+                          {defaultLabel ??
+                            intl.formatMessage(messages.regionDefault)}
                         </span>
                         {selected && (
                           <span

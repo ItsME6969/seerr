@@ -4,6 +4,7 @@ import SlideOver from '@app/components/Common/SlideOver';
 import type { FilterOptions } from '@app/components/Discover/constants';
 import { countActiveFilters } from '@app/components/Discover/constants';
 import LanguageSelector from '@app/components/LanguageSelector';
+import RegionSelector from '@app/components/RegionSelector';
 import {
   CompanySelector,
   GenreSelector,
@@ -35,6 +36,8 @@ const messages = defineMessages('components.Discover.FilterSlideover', {
   keywords: 'Keywords',
   excludeKeywords: 'Exclude Keywords',
   originalLanguage: 'Original Language',
+  productionCountry: 'Production Country',
+  productionCountryDefault: 'All Countries',
   runtimeText: '{minValue}-{maxValue} minute runtime',
   ratingText: 'Ratings between {minValue} and {maxValue}',
   clearfilters: 'Clear Active Filters',
@@ -204,6 +207,17 @@ const FilterSlideover = ({
           isUserSettings
           setFieldValue={(_key, value) => {
             updateQueryParams('language', value);
+          }}
+        />
+        <span className="text-lg font-semibold">
+          {intl.formatMessage(messages.productionCountry)}
+        </span>
+        <RegionSelector
+          name="productionCountry"
+          value={currentFilters.productionCountry ?? ''}
+          defaultLabel={intl.formatMessage(messages.productionCountryDefault)}
+          onChange={(_name, value) => {
+            updateQueryParams('productionCountry', value || undefined);
           }}
         />
         <span className="text-lg font-semibold">

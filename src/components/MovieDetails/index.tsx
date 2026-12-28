@@ -1036,7 +1036,8 @@ const MovieDetails = ({ movie }: MovieDetailsProps) => {
                 <span className="media-fact-value">
                   {data.productionCountries.map((c) => {
                     return (
-                      <span
+                      <Link
+                        href={`/discover/movies?productionCountry=${c.iso_3166_1}`}
                         className="flex items-center justify-end"
                         key={`prodcountry-${c.iso_3166_1}`}
                       >
@@ -1046,7 +1047,7 @@ const MovieDetails = ({ movie }: MovieDetailsProps) => {
                           />
                         )}
                         <span>{c.name}</span>
-                      </span>
+                      </Link>
                     );
                   })}
                 </span>
