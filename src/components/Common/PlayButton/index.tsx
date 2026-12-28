@@ -6,9 +6,10 @@ interface PlayButtonProps {
 }
 
 export interface PlayButtonLink {
-  text: string;
+  text: React.ReactNode;
   url: string;
   svg: React.ReactNode;
+  ariaLabel?: string;
   onClick?: React.MouseEventHandler<HTMLAnchorElement>;
   isTrailer?: boolean;
 }
@@ -30,11 +31,14 @@ const PlayButton = ({ links }: PlayButtonProps) => {
           text={
             <>
               {mediaLinks[0].svg}
-              <span>{mediaLinks[0].text}</span>
+              <span aria-hidden={Boolean(mediaLinks[0].ariaLabel)}>
+                {mediaLinks[0].text}
+              </span>
             </>
           }
           href={mediaLinks[0].url}
           target="_blank"
+          aria-label={mediaLinks[0].ariaLabel}
           onClick={mediaLinks[0].onClick}
         >
           {mediaLinks.length > 1 &&
@@ -44,6 +48,7 @@ const PlayButton = ({ links }: PlayButtonProps) => {
                 buttonType="ghost"
                 href={link.url}
                 target="_blank"
+                aria-label={link.ariaLabel}
                 onClick={link.onClick}
               >
                 {link.svg}

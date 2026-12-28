@@ -3,6 +3,7 @@ import RTAudRotten from '@app/assets/rt_aud_rotten.svg';
 import RTFresh from '@app/assets/rt_fresh.svg';
 import RTRotten from '@app/assets/rt_rotten.svg';
 import ImdbLogo from '@app/assets/services/imdb.svg';
+import PlexLogo from '@app/assets/services/plex.svg';
 import Spinner from '@app/assets/spinner.svg';
 import TmdbLogo from '@app/assets/tmdb_logo.svg';
 import BlocklistModal from '@app/components/BlocklistModal';
@@ -205,7 +206,13 @@ const MovieDetails = ({ movie }: MovieDetailsProps) => {
     })
   ) {
     mediaLinks.push({
-      text: getAvailableMediaServerName(),
+      text:
+        settings.currentSettings.mediaServerType === MediaServerType.PLEX ? (
+          <PlexLogo className="h-5 w-auto" aria-hidden="true" />
+        ) : (
+          getAvailableMediaServerName()
+        ),
+      ariaLabel: getAvailableMediaServerName(),
       url: plexUrl,
       svg: <PlayIcon />,
     });
@@ -219,7 +226,13 @@ const MovieDetails = ({ movie }: MovieDetailsProps) => {
     })
   ) {
     mediaLinks.push({
-      text: getAvailable4kMediaServerName(),
+      text:
+        settings.currentSettings.mediaServerType === MediaServerType.PLEX ? (
+          <PlexLogo className="h-5 w-auto" aria-hidden="true" />
+        ) : (
+          getAvailable4kMediaServerName()
+        ),
+      ariaLabel: getAvailable4kMediaServerName(),
       url: plexUrl4k,
       svg: <PlayIcon />,
     });
