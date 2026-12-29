@@ -18,6 +18,7 @@ import TelegramAgent from '@server/lib/notifications/agents/telegram';
 import WebhookAgent from '@server/lib/notifications/agents/webhook';
 import WebPushAgent from '@server/lib/notifications/agents/webpush';
 import checkOverseerrMerge from '@server/lib/overseerrMerge';
+import { plexWebhookHandler } from '@server/lib/plexWebhook';
 import { getSettings } from '@server/lib/settings';
 import logger from '@server/logger';
 import clearCookies from '@server/middleware/clearcookies';
@@ -171,6 +172,16 @@ app
     if (settings.network.trustProxy) {
       server.enable('trust proxy');
     }
+    // Plex sends webhooks as multipart/form-data. Register this before the
+    // application JSON parser and authentication middleware.
+    server.post(
+      '/api/v1/plex/webhook',
+      express.raw({
+        type: ['application/json', 'multipart/form-data'],
+        limit: '2mb',
+      }),
+      plexWebhookHandler
+    );
     server.use(cookieParser());
     server.use(express.json());
     server.use(express.urlencoded({ extended: true }));

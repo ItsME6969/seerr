@@ -32,6 +32,13 @@ const messages = defineMessages('components.Settings.SettingsMain', {
     'Configure global and default settings for Seerr.',
   apikey: 'API Key',
   apikeyCopied: 'Copied API key to clipboard.',
+  plexWebhook: 'Plex Webhook',
+  plexWebhookTip:
+    'Add this URL to Plex Webhooks. Recycling the token immediately invalidates the previous URL.',
+  plexWebhookCopied: 'Copied Plex webhook URL to clipboard.',
+  plexWebhookRegenerated: 'Plex webhook token recycled successfully!',
+  plexWebhookRegenerateFailure:
+    'Something went wrong while recycling the Plex webhook token.',
   applicationTitle: 'Application Title',
   applicationurl: 'Application URL',
   discoverRegion: 'Discover Region',
@@ -136,6 +143,23 @@ const SettingsMain = () => {
       });
     } catch {
       addToast(intl.formatMessage(messages.toastApiKeyFailure), {
+        autoDismiss: true,
+        appearance: 'error',
+      });
+    }
+  };
+
+  const regeneratePlexWebhook = async () => {
+    try {
+      await axios.post('/api/v1/settings/main/regenerate-plex-webhook');
+
+      revalidate();
+      addToast(intl.formatMessage(messages.plexWebhookRegenerated), {
+        autoDismiss: true,
+        appearance: 'success',
+      });
+    } catch {
+      addToast(intl.formatMessage(messages.plexWebhookRegenerateFailure), {
         autoDismiss: true,
         appearance: 'error',
       });
@@ -268,6 +292,62 @@ const SettingsMain = () => {
                           onClick={(e) => {
                             e.preventDefault();
                             regenerate();
+                          }}
+                          className="input-action"
+                          type="button"
+                        >
+                          <ArrowPathIcon />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                {userHasPermission(Permission.ADMIN) && (
+                  <div className="form-row">
+                    <label htmlFor="plexWebhookUrl" className="text-label">
+                      {intl.formatMessage(messages.plexWebhook)}
+                      <span className="label-tip">
+                        {intl.formatMessage(messages.plexWebhookTip)}
+                      </span>
+                    </label>
+                    <div className="form-input-area">
+                      <div className="form-input-field">
+                        <SensitiveInput
+                          type="text"
+                          id="plexWebhookUrl"
+                          className="rounded-l-only"
+                          value={(() => {
+                            const baseUrl =
+                              data?.applicationUrl ||
+                              (typeof window !== 'undefined'
+                                ? window.location.origin
+                                : '');
+                            return data?.plexWebhookToken && baseUrl
+                              ? `${baseUrl.replace(/\/$/, '')}/api/v1/plex/webhook?token=${encodeURIComponent(data.plexWebhookToken)}`
+                              : '';
+                          })()}
+                          readOnly
+                        />
+                        <CopyButton
+                          textToCopy={(() => {
+                            const baseUrl =
+                              data?.applicationUrl ||
+                              (typeof window !== 'undefined'
+                                ? window.location.origin
+                                : '');
+                            return data?.plexWebhookToken && baseUrl
+                              ? `${baseUrl.replace(/\/$/, '')}/api/v1/plex/webhook?token=${encodeURIComponent(data.plexWebhookToken)}`
+                              : '';
+                          })()}
+                          toastMessage={intl.formatMessage(
+                            messages.plexWebhookCopied
+                          )}
+                          key={data?.plexWebhookToken}
+                        />
+                        <button
+                          onClick={(e) => {
+                            e.preventDefault();
+                            void regeneratePlexWebhook();
                           }}
                           className="input-action"
                           type="button"

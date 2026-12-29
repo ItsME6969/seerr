@@ -63,7 +63,7 @@ const filteredMainSettings = (
   main: MainSettings
 ): Partial<MainSettings> => {
   if (!user?.hasPermission(Permission.ADMIN)) {
-    return omit(main, 'apiKey');
+    return omit(main, ['apiKey', 'plexWebhookToken']);
   }
 
   return main;
@@ -82,10 +82,22 @@ settingsRoutes.get('/main', (req, res, next) => {
 settingsRoutes.post('/main', async (req, res) => {
   const settings = getSettings();
 
-  settings.main = merge(settings.main, req.body);
+  settings.main = merge(settings.main, omit(req.body, 'plexWebhookToken'));
   await settings.save();
 
   return res.status(200).json(settings.main);
+});
+
+settingsRoutes.post('/main/regenerate-plex-webhook', async (req, res, next) => {
+  const settings = getSettings();
+
+  const main = await settings.regeneratePlexWebhookToken();
+
+  if (!req.user) {
+    return next({ status: 500, message: 'User missing from request.' });
+  }
+
+  return res.status(200).json(filteredMainSettings(req.user, main));
 });
 
 settingsRoutes.get('/network', (req, res) => {

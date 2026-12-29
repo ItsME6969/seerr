@@ -162,6 +162,54 @@ class PlexScanner
     }
   }
 
+  /**
+   * Process items received from Plex webhooks without querying the whole
+   * recently-added window. The webhook payload contains enough metadata for
+   * movies; shows are re-fetched by processPlexShow when their child metadata
+   * is needed.
+   */
+  public async runTargeted(items: PlexLibraryItem[]): Promise<void> {
+    if (this.running) {
+      throw new Error('A Plex scan is already running.');
+    }
+
+    const settings = getSettings();
+    const sessionId = this.startRun();
+    this.items = items;
+    this.totalSize = items.length;
+
+    try {
+      const userRepository = getRepository(User);
+      const admin = await userRepository.findOne({
+        select: { id: true, plexToken: true },
+        where: { id: 1 },
+      });
+
+      if (!admin) {
+        return this.log('No admin configured. Plex scan skipped.', 'warn');
+      }
+
+      this.plexClient = new PlexAPI({ plexToken: admin.plexToken });
+      this.libraries = settings.plex.libraries.filter(
+        (library) => library.enabled
+      );
+
+      if (await this.hasHamaAgent()) {
+        await animeList.sync();
+      }
+
+      await Promise.all(items.map((item) => this.processItem(item)));
+      this.progress = items.length;
+      this.log(`Processed ${items.length} Plex webhook item(s)`, 'info');
+    } catch (e) {
+      this.log('Targeted webhook scan interrupted', 'error', {
+        errorMessage: e instanceof Error ? e.message : String(e),
+      });
+    } finally {
+      this.endRun(sessionId);
+    }
+  }
+
   private async paginateLibrary(
     library: Library,
     { start = 0, sessionId }: { start?: number; sessionId: string }

@@ -236,6 +236,21 @@ If you do not see your Plex libraries listed, verify your Plex settings are corr
 
 Seerr will perform a full scan of your Plex libraries once every 24 hours (recently added items are fetched more frequently). If this is your first time configuring Plex, a one-time full manual library scan is recommended!
 
+### Plex Webhooks (optional)
+
+Seerr can process newly added Plex media shortly after Plex reports it, without waiting for the next recently-added scan. This requires Seerr to be reachable by your Plex server.
+
+1. Open Seerr's **Settings > General** page and copy the generated **Plex Webhook** URL. Use the recycle button beside it to generate a new URL; recycling immediately invalidates the previous URL.
+2. In Plex Web, open **Settings > Webhooks**, enable webhooks, and paste the copied URL:
+
+   ```text
+   https://seerr.example.com/api/v1/plex/webhook?token=generated-token
+   ```
+
+   The URL must be reachable from the Plex server; set Seerr's **Application URL** to the externally reachable URL before copying the webhook URL. Use your reverse proxy's HTTPS URL when Seerr is not directly exposed.
+
+Seerr validates the token and configured Plex server UUID, ignores events outside enabled Seerr libraries, and combines events received within 30 seconds into one scan. If Plex sends incomplete metadata, Seerr uses its normal recently-added scan as a fallback. The scheduled recently-added scan remains enabled as a safety net.
+
 </TabItem>
 
 </Tabs>

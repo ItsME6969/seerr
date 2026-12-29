@@ -131,6 +131,7 @@ export interface ProxySettings {
 
 export interface MainSettings {
   apiKey: string;
+  plexWebhookToken: string;
   applicationTitle: string;
   applicationUrl: string;
   cacheImages: boolean;
@@ -410,6 +411,7 @@ class Settings {
       vapidPublic: '',
       main: {
         apiKey: '',
+        plexWebhookToken: '',
         applicationTitle: 'Seerr',
         applicationUrl: '',
         cacheImages: false,
@@ -804,6 +806,12 @@ class Settings {
     return this.main;
   }
 
+  public async regeneratePlexWebhookToken(): Promise<MainSettings> {
+    this.main.plexWebhookToken = randomBytes(32).toString('hex');
+    await this.save();
+    return this.main;
+  }
+
   private generateApiKey(): string {
     if (process.env.API_KEY) {
       return process.env.API_KEY;
@@ -860,6 +868,11 @@ class Settings {
       if (this.main.apiKey != process.env.API_KEY) {
         this.main.apiKey = process.env.API_KEY;
       }
+    }
+    if (!this.data.main.plexWebhookToken) {
+      this.data.main.plexWebhookToken =
+        process.env.PLEX_WEBHOOK_TOKEN ?? randomBytes(32).toString('hex');
+      change = true;
     }
     if (!this.data.clientId) {
       this.data.clientId = randomUUID();
