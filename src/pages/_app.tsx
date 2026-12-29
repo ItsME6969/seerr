@@ -20,7 +20,7 @@ import axios from 'axios';
 import type { AppInitialProps, AppProps } from 'next/app';
 import App from 'next/app';
 import Head from 'next/head';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { Toaster } from 'react-hot-toast';
 import { IntlProvider } from 'react-intl';
 import { SWRConfig } from 'swr';
@@ -118,6 +118,11 @@ interface ExtendedAppProps extends AppProps {
   currentSettings: PublicSettingsResponse;
 }
 
+// Apply browser-only layout changes before the first paint while keeping SSR
+// free of useLayoutEffect warnings.
+const useIsomorphicLayoutEffect =
+  typeof window === 'undefined' ? useEffect : useLayoutEffect;
+
 const CoreApp: Omit<NextAppComponentType, 'origGetInitialProps'> = ({
   Component,
   pageProps,
@@ -137,14 +142,15 @@ const CoreApp: Omit<NextAppComponentType, 'origGetInitialProps'> = ({
 
   const { hasPermission, user: currentUser } = useUser();
 
-  useEffect(() => {
-    const density =
-      currentUser?.settings?.displayDensity === 'compact'
-        ? 'compact'
-        : 'comfortable';
+  const displayDensity =
+    currentUser?.settings?.displayDensity ?? user?.settings?.displayDensity;
+
+  useIsomorphicLayoutEffect(() => {
+    const density = displayDensity === 'compact' ? 'compact' : 'comfortable';
 
     document.documentElement.dataset.uiDensity = density;
-  }, [currentUser?.settings?.displayDensity]);
+    document.getElementById('initial-ui-density')?.remove();
+  }, [displayDensity]);
 
   useEffect(() => {
     const requestsCount = async () => {
@@ -217,6 +223,11 @@ const CoreApp: Omit<NextAppComponentType, 'origGetInitialProps'> = ({
             <InteractionProvider>
               <Head>
                 <title>{currentSettings.applicationTitle}</title>
+                {user?.settings?.displayDensity === 'compact' && (
+                  <style id="initial-ui-density">
+                    {`@media (min-width: 768px) { html { zoom: 0.8; } }`}
+                  </style>
+                )}
                 <meta
                   name="viewport"
                   content="initial-scale=1, viewport-fit=cover, width=device-width"
