@@ -241,9 +241,7 @@ class DiscordAgent
       : undefined;
 
     return {
-      title: payload.event
-        ? `${payload.event}: ${payload.subject}`
-        : payload.subject,
+      title: payload.subject,
       url,
       description: payload.message,
       color,
@@ -374,13 +372,21 @@ class DiscordAgent
         );
       }
 
+      const embed = this.buildEmbed(type, payload, locale);
+      const content = [
+        uniqueUserMentions.join(' '),
+        payload.event ? `**${payload.event}**` : undefined,
+      ]
+        .filter(Boolean)
+        .join('\n');
+
       await axios.post(webhookUrl.toString(), {
         username: settings.options.botUsername
           ? settings.options.botUsername
           : getSettings().main.applicationTitle,
         avatar_url: settings.options.botAvatarUrl || defaultAvatarUrl,
-        embeds: [this.buildEmbed(type, payload, locale)],
-        content: uniqueUserMentions.join(' '),
+        embeds: [embed],
+        content,
         allowed_mentions: {
           users: allowedUserIds,
           roles: allowedRoleIds,
