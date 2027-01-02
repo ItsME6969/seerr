@@ -88,7 +88,7 @@ function isPotentialLibraryEvent(data: string): boolean {
   return (
     /"type"\s*:\s*"timeline"/.test(data) &&
     (/(?:"state"\s*:\s*(?:0|"0"))/.test(data) ||
-      /"metadataState"\s*:\s*"created"/.test(data))
+      /"metadataState"\s*:\s*"(?:created|updated)"/.test(data))
   );
 }
 
@@ -108,10 +108,12 @@ function parsePlexNotificationMessage(
       : [];
 
   return entries.flatMap((entry) => {
-    const isCreated =
+    const isLibraryChange =
       Number(entry.state) === 0 ||
-      (Number(entry.state) === 5 && entry.metadataState === 'created');
-    if (!isCreated) {
+      (Number(entry.state) === 5 &&
+        (entry.metadataState === 'created' ||
+          entry.metadataState === 'updated'));
+    if (!isLibraryChange) {
       return [];
     }
 

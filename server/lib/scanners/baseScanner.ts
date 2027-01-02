@@ -208,7 +208,11 @@ class BaseScanner<T> {
           }
         }
 
-        if (!changedExisting && !existing.mediaAddedAt && mediaAddedAt) {
+        if (
+          !changedExisting &&
+          mediaAddedAt &&
+          (!existing.mediaAddedAt || existing.mediaAddedAt.getTime() <= 0)
+        ) {
           existing.mediaAddedAt = mediaAddedAt;
           changedExisting = true;
         }
@@ -547,7 +551,10 @@ class BaseScanner<T> {
           media.lastSeasonChange = new Date();
         }
 
-        if (!media.mediaAddedAt && mediaAddedAt) {
+        if (
+          mediaAddedAt &&
+          (!media.mediaAddedAt || media.mediaAddedAt.getTime() <= 0)
+        ) {
           media.mediaAddedAt = mediaAddedAt;
         }
 

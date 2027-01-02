@@ -269,8 +269,17 @@ class PlexScanner
   }
 
   private async processPlexMovie(plexitem: PlexLibraryItem) {
-    const mediaIds = await this.getMediaIds(plexitem);
-    await this.processPlexMovieVersions(plexitem, mediaIds.tmdbId);
+    // Plex WebSocket notifications identify the item but do not include its
+    // Media entries. Fetch the complete metadata before determining whether
+    // standard and/or 4K versions are present.
+    const metadata =
+      plexitem.Media.length === 0
+        ? await this.plexClient.getMetadata(plexitem.ratingKey)
+        : undefined;
+    const item =
+      metadata?.type === 'movie' ? { ...plexitem, ...metadata } : plexitem;
+    const mediaIds = await this.getMediaIds(item);
+    await this.processPlexMovieVersions(item, mediaIds.tmdbId);
   }
 
   private async processPlexMovieByTmdbId(
@@ -291,7 +300,11 @@ class PlexScanner
       (media) => media.videoResolution !== '4k'
     );
     const mediaOptions = {
-      mediaAddedAt: new Date(plexitem.addedAt * 1000),
+      // Plex WebSocket notifications do not always include addedAt. Do not
+      // turn that omission into 1970-01-01, since that makes a later
+      // recently-added scan believe the media already has a valid timestamp.
+      mediaAddedAt:
+        plexitem.addedAt > 0 ? new Date(plexitem.addedAt * 1000) : undefined,
       ratingKey: plexitem.ratingKey,
       title: plexitem.title,
     };
@@ -427,7 +440,8 @@ class PlexScanner
       mediaIds.tvdbId ?? tvShow.external_ids.tvdb_id,
       processableSeasons,
       {
-        mediaAddedAt: new Date(metadata.addedAt * 1000),
+        mediaAddedAt:
+          metadata.addedAt > 0 ? new Date(metadata.addedAt * 1000) : undefined,
         ratingKey: ratingKey,
         title: metadata.title,
       }

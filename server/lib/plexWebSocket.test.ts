@@ -97,6 +97,25 @@ describe('Plex WebSocket notifications', () => {
     assert.equal(items[0]?.ratingKey, '683');
   });
 
+  it('accepts metadata updates for an existing item', () => {
+    const items = parsePlexNotification(
+      JSON.stringify({
+        NotificationContainer: {
+          type: 'timeline',
+          TimelineEntry: {
+            state: 5,
+            metadataState: 'updated',
+            type: 1,
+            ratingKey: '683',
+            title: 'Existing Movie With A New Version',
+          },
+        },
+      })
+    );
+
+    assert.equal(items[0]?.ratingKey, '683');
+  });
+
   it('parses Plex itemID and sectionID timeline fields', () => {
     const items = parsePlexNotification(
       JSON.stringify({
