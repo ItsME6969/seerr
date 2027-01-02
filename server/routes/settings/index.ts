@@ -849,7 +849,11 @@ settingsRoutes.get('/cache', async (_req, res) => {
     imageCache: {
       tmdb: tmdbImageCache,
       tvdb: tvdbImageCache,
-      avatar: avatarImageCache,
+      avatar: {
+        imageCount:
+          avatarImageCache.imageCount + discordAvatarImageCache.imageCount,
+        size: avatarImageCache.size + discordAvatarImageCache.size,
+      },
     },
     dnsCache: {
       stats,

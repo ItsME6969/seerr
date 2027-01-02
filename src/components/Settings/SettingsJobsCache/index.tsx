@@ -760,7 +760,7 @@ const SettingsJobs = () => {
             </tr>
             <tr>
               <Table.TD>
-                {intl.formatMessage(messages.usersavatars)} (avatar)
+                {intl.formatMessage(messages.usersavatars)} (avatar + discord-avatar)
               </Table.TD>
               <Table.TD>
                 {intl.formatNumber(
