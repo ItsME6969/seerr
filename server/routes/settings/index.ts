@@ -82,9 +82,14 @@ settingsRoutes.get('/main', (req, res, next) => {
 
 settingsRoutes.post('/main', async (req, res) => {
   const settings = getSettings();
+  const previousPlexWebSocketEnabled = settings.main.plexWebSocketEnabled;
 
   settings.main = merge(settings.main, omit(req.body, 'plexWebhookToken'));
   await settings.save();
+
+  if (previousPlexWebSocketEnabled !== settings.main.plexWebSocketEnabled) {
+    restartPlexWebSocketListener();
+  }
 
   return res.status(200).json(settings.main);
 });

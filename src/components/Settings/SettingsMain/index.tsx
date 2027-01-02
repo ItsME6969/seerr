@@ -39,6 +39,9 @@ const messages = defineMessages('components.Settings.SettingsMain', {
   plexWebhookRegenerated: 'Plex webhook token recycled successfully!',
   plexWebhookRegenerateFailure:
     'Something went wrong while recycling the Plex webhook token.',
+  plexWebSocketEnabled: 'Enable Plex WebSocket Processing',
+  plexWebSocketEnabledTip:
+    'Listen for Plex library events over WebSocket to process new media immediately. The scheduled Plex scan remains available as a fallback.',
   applicationTitle: 'Application Title',
   applicationurl: 'Application URL',
   discoverRegion: 'Discover Region',
@@ -191,6 +194,7 @@ const SettingsMain = () => {
           initialValues={{
             applicationTitle: data?.applicationTitle,
             applicationUrl: data?.applicationUrl,
+            plexWebSocketEnabled: data?.plexWebSocketEnabled ?? false,
             hideAvailable: data?.hideAvailable,
             hideBlocklisted: data?.hideBlocklisted,
             hideRequested: data?.hideRequested,
@@ -215,6 +219,7 @@ const SettingsMain = () => {
               await axios.post('/api/v1/settings/main', {
                 applicationTitle: values.applicationTitle,
                 applicationUrl: values.applicationUrl,
+                plexWebSocketEnabled: values.plexWebSocketEnabled,
                 hideAvailable: values.hideAvailable,
                 hideBlocklisted: values.hideBlocklisted,
                 hideRequested: values.hideRequested,
@@ -358,6 +363,32 @@ const SettingsMain = () => {
                     </div>
                   </div>
                 )}
+                <div className="form-row">
+                  <label
+                    htmlFor="plexWebSocketEnabled"
+                    className="checkbox-label"
+                  >
+                    <span className="mr-2">
+                      {intl.formatMessage(messages.plexWebSocketEnabled)}
+                    </span>
+                    <span className="label-tip">
+                      {intl.formatMessage(messages.plexWebSocketEnabledTip)}
+                    </span>
+                  </label>
+                  <div className="form-input-area">
+                    <Field
+                      type="checkbox"
+                      id="plexWebSocketEnabled"
+                      name="plexWebSocketEnabled"
+                      onChange={() => {
+                        setFieldValue(
+                          'plexWebSocketEnabled',
+                          !values.plexWebSocketEnabled
+                        );
+                      }}
+                    />
+                  </div>
+                </div>
                 <div className="form-row">
                   <label htmlFor="applicationTitle" className="text-label">
                     {intl.formatMessage(messages.applicationTitle)}

@@ -84,6 +84,14 @@ function ratingKey(entry: PlexTimelineEntry): string | undefined {
   return entry.key?.match(/\/library\/metadata\/(\d+)/)?.[1];
 }
 
+function isPotentialLibraryEvent(data: string): boolean {
+  return (
+    /"type"\s*:\s*"timeline"/.test(data) &&
+    (/(?:"state"\s*:\s*(?:0|"0"))/.test(data) ||
+      /"metadataState"\s*:\s*"created"/.test(data))
+  );
+}
+
 function parsePlexNotificationMessage(
   parsed: PlexNotificationMessage
 ): PlexWebhookMetadata[] {
@@ -134,6 +142,10 @@ export function parsePlexNotification(message: string): PlexWebhookMetadata[] {
 }
 
 function handleMessage(data: string): void {
+  if (!isPotentialLibraryEvent(data)) {
+    return;
+  }
+
   let message: PlexNotificationMessage;
   try {
     message = JSON.parse(data) as PlexNotificationMessage;
@@ -159,7 +171,7 @@ function handleMessage(data: string): void {
       (configuredLibrary) => configuredLibrary.id === String(libraryId)
     );
     if (libraryId !== undefined && (!library || !library.enabled)) {
-      logger.info('Ignored Plex library WebSocket notification', {
+      logger.debug('Ignored Plex library WebSocket notification', {
         label: 'Plex WebSocket',
         reason: library ? 'library-disabled' : 'library-not-configured',
         title: entry.title,
@@ -172,7 +184,7 @@ function handleMessage(data: string): void {
 
     const item = toPlexLibraryItem(entry);
     if (!item) {
-      logger.info('Ignored incomplete Plex library WebSocket notification', {
+      logger.debug('Ignored incomplete Plex library WebSocket notification', {
         label: 'Plex WebSocket',
         title: entry.title,
         ratingKey: entry.ratingKey,
@@ -199,6 +211,13 @@ async function connect(): Promise<void> {
   }
 
   const settings = getSettings();
+  if (!settings.main.plexWebSocketEnabled) {
+    logger.info('Plex WebSocket listener is disabled in settings', {
+      label: 'Plex WebSocket',
+    });
+    return;
+  }
+
   if (!settings.plex.ip || !settings.plex.port) {
     logger.info('Plex WebSocket listener is waiting for Plex configuration', {
       label: 'Plex WebSocket',

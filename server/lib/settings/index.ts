@@ -132,6 +132,7 @@ export interface ProxySettings {
 export interface MainSettings {
   apiKey: string;
   plexWebhookToken: string;
+  plexWebSocketEnabled: boolean;
   applicationTitle: string;
   applicationUrl: string;
   cacheImages: boolean;
@@ -412,6 +413,7 @@ class Settings {
       main: {
         apiKey: '',
         plexWebhookToken: '',
+        plexWebSocketEnabled: false,
         applicationTitle: 'Seerr',
         applicationUrl: '',
         cacheImages: false,
