@@ -274,6 +274,9 @@ components:
         versionCheck:
           type: boolean
           example: false
+        plexWebSocketEnabled:
+          type: boolean
+          example: false
     NetworkSettings:
       type: object
       properties:
@@ -2301,6 +2304,19 @@ paths:
     post:
       summary: Get main settings with newly-generated API key
       description: Returns main settings in a JSON object, using the new API key.
+      tags:
+        - settings
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MainSettings'
+  /settings/main/regenerate-plex-webhook:
+    post:
+      summary: Get main settings with a newly-generated Plex webhook token
+      description: Returns main settings using a newly-generated Plex webhook token.
       tags:
         - settings
       responses:

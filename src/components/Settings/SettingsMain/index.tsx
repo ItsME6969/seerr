@@ -1,6 +1,7 @@
 import BlocklistedTagsSelector from '@app/components/BlocklistedTagsSelector';
 import Button from '@app/components/Common/Button';
 import LoadingSpinner from '@app/components/Common/LoadingSpinner';
+import Modal from '@app/components/Common/Modal';
 import PageTitle from '@app/components/Common/PageTitle';
 import SensitiveInput from '@app/components/Common/SensitiveInput';
 import LanguageSelector from '@app/components/LanguageSelector';
@@ -14,6 +15,7 @@ import { Permission, useUser } from '@app/hooks/useUser';
 import globalMessages from '@app/i18n/globalMessages';
 import defineMessages from '@app/utils/defineMessages';
 import { isValidURL } from '@app/utils/urlValidationHelper';
+import { Transition } from '@headlessui/react';
 import { ArrowDownOnSquareIcon } from '@heroicons/react/24/outline';
 import { ArrowPathIcon } from '@heroicons/react/24/solid';
 import type { UserSettingsGeneralResponse } from '@server/interfaces/api/userSettingsInterfaces';
@@ -21,6 +23,7 @@ import type { MainSettings } from '@server/lib/settings';
 import type { AvailableLocale } from '@server/types/languages';
 import axios from 'axios';
 import { Field, Form, Formik } from 'formik';
+import { Fragment, useState } from 'react';
 import { useIntl } from 'react-intl';
 import useSWR, { mutate } from 'swr';
 import * as Yup from 'yup';
@@ -39,6 +42,13 @@ const messages = defineMessages('components.Settings.SettingsMain', {
   plexWebhookRegenerated: 'Plex webhook token recycled successfully!',
   plexWebhookRegenerateFailure:
     'Something went wrong while recycling the Plex webhook token.',
+  regenerateApiKeyTitle: 'Recycle API key?',
+  regenerateApiKeyConfirm:
+    'This will immediately invalidate the current API key. Any clients using it will stop working until they are updated.',
+  regeneratePlexWebhookTitle: 'Recycle Plex webhook URL?',
+  regeneratePlexWebhookConfirm:
+    'This will immediately invalidate the current Plex webhook URL. Plex will stop delivering events until the new URL is configured.',
+  confirm: 'Confirm',
   plexWebSocketEnabled: 'Enable Plex WebSocket Processing',
   plexWebSocketEnabledTip:
     'Listen for Plex library events over WebSocket to process new media immediately. The scheduled Plex scan remains available as a fallback.',
@@ -97,6 +107,12 @@ const SettingsMain = () => {
   const { user: currentUser, hasPermission: userHasPermission } = useUser();
   const intl = useIntl();
   const { setLocale } = useLocale();
+  const [regenerateAction, setRegenerateAction] = useState<
+    'apiKey' | 'plexWebhook' | null
+  >(null);
+  const [modalAction, setModalAction] = useState<'apiKey' | 'plexWebhook'>(
+    'apiKey'
+  );
   const {
     data,
     error,
@@ -175,6 +191,42 @@ const SettingsMain = () => {
 
   return (
     <>
+      <Transition
+        as={Fragment}
+        show={regenerateAction !== null}
+        enter="transition-opacity ease-in-out duration-300"
+        enterFrom="opacity-0"
+        enterTo="opacity-100"
+        leave="transition-opacity ease-in-out duration-300"
+        leaveFrom="opacity-100"
+        leaveTo="opacity-0"
+      >
+        <Modal
+          title={intl.formatMessage(
+            modalAction === 'apiKey'
+              ? messages.regenerateApiKeyTitle
+              : messages.regeneratePlexWebhookTitle
+          )}
+          okText={intl.formatMessage(messages.confirm)}
+          okButtonType="danger"
+          onOk={() => {
+            const action = modalAction;
+            setRegenerateAction(null);
+            if (action === 'apiKey') {
+              void regenerate();
+            } else if (action === 'plexWebhook') {
+              void regeneratePlexWebhook();
+            }
+          }}
+          onCancel={() => setRegenerateAction(null)}
+        >
+          {intl.formatMessage(
+            modalAction === 'apiKey'
+              ? messages.regenerateApiKeyConfirm
+              : messages.regeneratePlexWebhookConfirm
+          )}
+        </Modal>
+      </Transition>
       <PageTitle
         title={[
           intl.formatMessage(messages.general),
@@ -296,9 +348,10 @@ const SettingsMain = () => {
                         <button
                           onClick={(e) => {
                             e.preventDefault();
-                            regenerate();
+                            setModalAction('apiKey');
+                            setRegenerateAction('apiKey');
                           }}
-                          className="input-action"
+                          className="input-action !border-red-500 !bg-red-600/80 hover:!bg-red-600"
                           type="button"
                         >
                           <ArrowPathIcon />
@@ -352,9 +405,10 @@ const SettingsMain = () => {
                         <button
                           onClick={(e) => {
                             e.preventDefault();
-                            void regeneratePlexWebhook();
+                            setModalAction('plexWebhook');
+                            setRegenerateAction('plexWebhook');
                           }}
-                          className="input-action"
+                          className="input-action !border-red-500 !bg-red-600/80 hover:!bg-red-600"
                           type="button"
                         >
                           <ArrowPathIcon />
