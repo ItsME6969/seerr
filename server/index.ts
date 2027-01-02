@@ -19,6 +19,7 @@ import WebhookAgent from '@server/lib/notifications/agents/webhook';
 import WebPushAgent from '@server/lib/notifications/agents/webpush';
 import checkOverseerrMerge from '@server/lib/overseerrMerge';
 import { plexWebhookHandler } from '@server/lib/plexWebhook';
+import { startPlexWebSocketListener } from '@server/lib/plexWebSocket';
 import { getSettings } from '@server/lib/settings';
 import logger from '@server/logger';
 import clearCookies from '@server/middleware/clearcookies';
@@ -85,6 +86,7 @@ app
 
     // Load Settings
     const settings = await getSettings().load();
+    startPlexWebSocketListener();
     restartFlag.initializeSettings(settings);
 
     initI18n();

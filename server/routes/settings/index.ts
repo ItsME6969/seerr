@@ -19,6 +19,7 @@ import type { AvailableCacheIds } from '@server/lib/cache';
 import cacheManager from '@server/lib/cache';
 import ImageProxy from '@server/lib/imageproxy';
 import { Permission } from '@server/lib/permissions';
+import { restartPlexWebSocketListener } from '@server/lib/plexWebSocket';
 import { jellyfinFullScanner } from '@server/lib/scanners/jellyfin';
 import { plexFullScanner } from '@server/lib/scanners/plex';
 import type { JobId, Library, MainSettings } from '@server/lib/settings';
@@ -156,6 +157,7 @@ settingsRoutes.post('/plex', async (req, res, next) => {
     settings.plex.name = result.MediaContainer.friendlyName;
 
     await settings.save();
+    restartPlexWebSocketListener();
   } catch (e) {
     logger.error('Something went wrong testing Plex connection', {
       label: 'API',
@@ -836,6 +838,8 @@ settingsRoutes.get('/cache', async (_req, res) => {
   const tmdbImageCache = await ImageProxy.getImageStats('tmdb');
   const tvdbImageCache = await ImageProxy.getImageStats('tvdb');
   const avatarImageCache = await ImageProxy.getImageStats('avatar');
+  const discordAvatarImageCache =
+    await ImageProxy.getImageStats('discord-avatar');
 
   const stats: DnsStats | undefined = dnsCache?.getStats();
   const entries: DnsEntries | undefined = dnsCache?.getCacheEntries();

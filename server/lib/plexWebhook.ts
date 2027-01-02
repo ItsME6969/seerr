@@ -21,7 +21,7 @@ interface PlexWebhookPayload {
   metadata?: PlexWebhookMetadata;
 }
 
-interface PlexWebhookMetadata extends Partial<PlexLibraryItem> {
+export interface PlexWebhookMetadata extends Partial<PlexLibraryItem> {
   librarySectionID?: number | string;
 }
 
@@ -137,21 +137,21 @@ async function runPendingScan(type: PendingScanType): Promise<void> {
       });
       await plexRecentScanner.run();
     } else {
-      logger.info('Starting targeted scan from Plex webhook', {
-        label: 'Plex Webhook',
+      logger.info('Starting targeted Plex scan', {
+        label: 'Plex Scan',
         itemCount: items.length,
         ratingKeys: items.map((item) => item.ratingKey),
       });
       await plexRecentScanner.runTargeted(items);
     }
   } catch (e) {
-    logger.error('Plex webhook scan failed', {
-      label: 'Plex Webhook',
+    logger.error('Plex scan failed', {
+      label: 'Plex Scan',
       errorMessage: e instanceof Error ? e.message : String(e),
     });
   } finally {
-    logger.info('Plex webhook scan complete', {
-      label: 'Plex Webhook',
+    logger.info('Plex scan complete', {
+      label: 'Plex Scan',
       scanType: fallbackScan ? 'fallback' : type,
       itemCount: items.length,
       durationMs: Date.now() - startedAt,
@@ -175,7 +175,7 @@ export function queuePlexRecentScan(item?: PlexLibraryItem): void {
   }
 }
 
-function toPlexLibraryItem(
+export function toPlexLibraryItem(
   metadata: PlexWebhookMetadata | undefined
 ): PlexLibraryItem | undefined {
   if (

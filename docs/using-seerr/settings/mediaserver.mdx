@@ -238,9 +238,9 @@ Seerr will perform a full scan of your Plex libraries once every 24 hours (recen
 
 ### Plex Webhooks (optional)
 
-Seerr can process newly added Plex media shortly after Plex reports it, without waiting for the next recently-added scan. This requires Seerr to be reachable by your Plex server.
+Seerr listens directly to Plex's notification WebSocket when Plex is configured. This is the primary path for newly added media and does not require Plex to reach Seerr. The configured HTTP webhook is retained as a secondary fallback, and the scheduled recently-added scan remains the final safety net.
 
-1. Open Seerr's **Settings > General** page and copy the generated **Plex Webhook** URL. Use the recycle button beside it to generate a new URL; recycling immediately invalidates the previous URL.
+1. Open Seerr's **Settings > General** page and copy the generated **Plex Webhook** URL. Use the recycle button beside it to generate a new URL; recycling immediately invalidates the previous URL. The WebSocket does not need separate configuration.
 2. In Plex Web, open **Settings > Webhooks**, enable webhooks, and paste the copied URL:
 
    ```text

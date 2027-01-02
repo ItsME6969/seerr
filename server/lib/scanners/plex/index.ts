@@ -200,7 +200,7 @@ class PlexScanner
 
       await Promise.all(items.map((item) => this.processItem(item)));
       this.progress = items.length;
-      this.log(`Processed ${items.length} Plex webhook item(s)`, 'info');
+      this.log(`Processed ${items.length} Plex scan item(s)`, 'info');
     } catch (e) {
       this.log('Targeted webhook scan interrupted', 'error', {
         errorMessage: e instanceof Error ? e.message : String(e),
