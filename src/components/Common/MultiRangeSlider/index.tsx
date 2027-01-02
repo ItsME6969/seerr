@@ -1,4 +1,3 @@
-import Tooltip from '@app/components/Common/Tooltip';
 import useDebouncedState from '@app/hooks/useDebouncedState';
 import { useEffect, useRef } from 'react';
 
@@ -7,7 +6,7 @@ type MultiRangeSliderProps = {
   max: number;
   defaultMinValue?: number;
   defaultMaxValue?: number;
-  subText?: string;
+  subText?: string | ((minValue: number, maxValue: number) => string);
   onUpdateMin: (min: number) => void;
   onUpdateMax: (max: number) => void;
 };
@@ -52,48 +51,39 @@ const MultiRangeSlider = ({
 
   return (
     <div className={`relative ${subText ? 'h-8' : 'h-4'} w-full`}>
-      <Tooltip
-        content={valueMin.toString()}
-        tooltipConfig={{
-          placement: 'top',
+      <input
+        type="range"
+        min={min}
+        max={max}
+        value={valueMin}
+        className={`pointer-events-none absolute h-2 w-full cursor-pointer appearance-none rounded-lg bg-gray-700 ${
+          valueMin >= valueMax && valueMin !== min ? 'z-30' : 'z-10'
+        }`}
+        onChange={(e) => {
+          const value = Number(e.target.value);
+
+          if (value <= valueMax) {
+            touched.current = true;
+            setValueMin(value);
+          }
         }}
-      >
-        <input
-          type="range"
-          min={min}
-          max={max}
-          value={valueMin}
-          className={`pointer-events-none absolute h-2 w-full cursor-pointer appearance-none rounded-lg bg-gray-700 ${
-            valueMin >= valueMax && valueMin !== min ? 'z-30' : 'z-10'
-          }`}
-          onChange={(e) => {
-            const value = Number(e.target.value);
+      />
+      <input
+        type="range"
+        min={min}
+        max={max}
+        value={valueMax}
+        step="1"
+        className="pointer-events-none absolute left-0 right-0 top-0 z-20 h-2 w-full cursor-pointer appearance-none rounded-lg bg-transparent"
+        onChange={(e) => {
+          const value = Number(e.target.value);
 
-            if (value <= valueMax) {
-              touched.current = true;
-              setValueMin(value);
-            }
-          }}
-        />
-      </Tooltip>
-      <Tooltip content={valueMax}>
-        <input
-          type="range"
-          min={min}
-          max={max}
-          value={valueMax}
-          step="1"
-          className={`pointer-events-none absolute left-0 right-0 top-0 z-20 h-2 w-full cursor-pointer appearance-none rounded-lg bg-transparent`}
-          onChange={(e) => {
-            const value = Number(e.target.value);
-
-            if (value >= valueMin) {
-              touched.current = true;
-              setValueMax(value);
-            }
-          }}
-        />
-      </Tooltip>
+          if (value >= valueMin) {
+            touched.current = true;
+            setValueMax(value);
+          }
+        }}
+      />
       <div
         className="pointer-events-none absolute top-0 z-30 ml-1 mr-1 h-2 bg-indigo-500"
         style={{
@@ -103,7 +93,11 @@ const MultiRangeSlider = ({
       />
       {subText && (
         <div className="relative top-4 z-30 flex w-full justify-center text-sm text-gray-400">
-          <span>{subText}</span>
+          <span>
+            {typeof subText === 'function'
+              ? subText(valueMin, valueMax)
+              : subText}
+          </span>
         </div>
       )}
     </div>

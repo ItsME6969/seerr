@@ -263,10 +263,12 @@ const FilterSlideover = ({
                 ? Number(currentFilters.withRuntimeGte)
                 : undefined
             }
-            subText={intl.formatMessage(messages.runtimeText, {
-              minValue: currentFilters.withRuntimeGte ?? 0,
-              maxValue: currentFilters.withRuntimeLte ?? 400,
-            })}
+            subText={(minValue, maxValue) =>
+              intl.formatMessage(messages.runtimeText, {
+                minValue,
+                maxValue,
+              })
+            }
           />
         </div>
         <span className="text-lg font-semibold">
@@ -302,10 +304,12 @@ const FilterSlideover = ({
                   : undefined
               );
             }}
-            subText={intl.formatMessage(messages.ratingText, {
-              minValue: currentFilters.voteAverageGte ?? 1,
-              maxValue: currentFilters.voteAverageLte ?? 10,
-            })}
+            subText={(minValue, maxValue) =>
+              intl.formatMessage(messages.ratingText, {
+                minValue,
+                maxValue,
+              })
+            }
           />
         </div>
         <span className="text-lg font-semibold">
@@ -341,10 +345,12 @@ const FilterSlideover = ({
                   : undefined
               );
             }}
-            subText={intl.formatMessage(messages.voteCount, {
-              minValue: currentFilters.voteCountGte ?? 0,
-              maxValue: currentFilters.voteCountLte ?? 1000,
-            })}
+            subText={(minValue, maxValue) =>
+              intl.formatMessage(messages.voteCount, {
+                minValue,
+                maxValue,
+              })
+            }
           />
         </div>
         <span className="text-lg font-semibold">
